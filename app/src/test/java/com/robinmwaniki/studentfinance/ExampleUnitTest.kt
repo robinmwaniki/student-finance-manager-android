@@ -5,7 +5,8 @@ import org.junit.Test
 
 class ExampleUnitTest {
     @Test
-    fun applicationIdNamespaceIsStable() {
-        assertEquals("com.robinmwaniki.studentfinance", BuildConfig.APPLICATION_ID)
+    fun debugApplicationIdIncludesExpectedSuffix() {
+        // The debug build type deliberately appends ".debug" in app/build.gradle.kts.
+        assertEquals("com.robinmwaniki.studentfinance.debug", BuildConfig.APPLICATION_ID)
     }
 }
