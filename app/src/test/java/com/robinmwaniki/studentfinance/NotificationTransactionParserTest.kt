@@ -46,4 +46,36 @@ class NotificationTransactionParserTest {
         assertEquals(first?.idempotencyKey, retry?.idempotencyKey)
         assertNotEquals(first?.idempotencyKey, otherTime?.idempotencyKey)
     }
+
+    @Test fun mpesaMessage_parsesCounterpartyAndTransactionDateInNairobiTime() {
+        val result = NotificationTransactionParser.parse(
+            "manual-sms-import",
+            "QK12AB34CD Confirmed. Ksh1,000.00 sent to Jane Doe 0712345678 on 17/12/26 at 3:45 PM. New M-PESA balance is Ksh2,000.00",
+            1_800_000_000_000
+        )
+
+        assertEquals("1000.00", result?.amount)
+        assertEquals("EXPENSE", result?.type)
+        assertEquals("Jane Doe", result?.counterparty)
+        assertEquals(
+            java.time.LocalDateTime.of(2026, 12, 17, 15, 45)
+                .atZone(java.time.ZoneId.of("Africa/Nairobi"))
+                .toInstant()
+                .toEpochMilli(),
+            result?.transactionDateEpochMillis
+        )
+        assertEquals(result?.transactionDateEpochMillis, result?.occurredAtEpochMillis)
+    }
+
+    @Test fun malformedOrMissingTransactionDate_fallsBackToCaptureTimestamp() {
+        val result = NotificationTransactionParser.parse(
+            "manual-sms-import",
+            "You paid KSh 45.00 to a shop on 39/19/26 at 3:45 PM",
+            123_456L
+        )
+
+        assertEquals(123_456L, result?.occurredAtEpochMillis)
+        assertNull(result?.transactionDateEpochMillis)
+    }
+
 }
