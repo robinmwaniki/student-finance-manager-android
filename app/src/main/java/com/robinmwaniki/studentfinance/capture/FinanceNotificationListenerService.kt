@@ -16,9 +16,10 @@ class FinanceNotificationListenerService : NotificationListenerService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        val allowed = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-            .getStringSet(ALLOWED_PACKAGES, emptySet()).orEmpty()
-        if (sbn.packageName !in allowed) return
+        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val captureEnabled = preferences.getBoolean(CAPTURE_ENABLED, false)
+        val allowed = preferences.getStringSet(ALLOWED_PACKAGES, emptySet()).orEmpty()
+        if (!NotificationCapturePolicy.shouldCapture(captureEnabled, sbn.packageName, allowed)) return
         val extras = sbn.notification?.extras ?: return
         val text = buildString {
             append(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
@@ -31,6 +32,11 @@ class FinanceNotificationListenerService : NotificationListenerService() {
         if (text.isBlank()) return
         val parsed = NotificationTransactionParser.parse(sbn.packageName, text, sbn.postTime) ?: return
         serviceScope.launch {
+            val currentPreferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            val stillAllowed = currentPreferences.getBoolean(CAPTURE_ENABLED, false) &&
+                sbn.packageName in currentPreferences.getStringSet(ALLOWED_PACKAGES, emptySet()).orEmpty()
+            if (!stillAllowed) return@launch
+
             val now = System.currentTimeMillis()
             val draft = LocalTransactionEntity(
                 localId = UUID.randomUUID().toString(),
@@ -53,5 +59,6 @@ class FinanceNotificationListenerService : NotificationListenerService() {
     companion object {
         const val PREFERENCES = "notification_capture"
         const val ALLOWED_PACKAGES = "allowed_source_packages"
+        const val CAPTURE_ENABLED = "capture_enabled"
     }
 }
