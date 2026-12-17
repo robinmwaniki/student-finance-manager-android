@@ -43,8 +43,11 @@ class FinanceNotificationListenerService : NotificationListenerService() {
                 type = parsed.type,
                 amount = parsed.amount,
                 currencyCode = parsed.currencyCode,
-                description = "Notification draft (${sbn.packageName})" +
-                    (parsed.receiptReference?.let { " · Ref $it" } ?: ""),
+                description = buildString {
+                    append("Notification draft (${sbn.packageName})")
+                    parsed.counterparty?.let { append(" · ").append(it) }
+                    parsed.receiptReference?.let { append(" · Ref ").append(it) }
+                },
                 occurredAtEpochMillis = parsed.occurredAtEpochMillis,
                 createdAtEpochMillis = now,
                 updatedAtEpochMillis = now,
