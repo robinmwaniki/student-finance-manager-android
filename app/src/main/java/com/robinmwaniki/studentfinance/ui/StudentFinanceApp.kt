@@ -73,10 +73,7 @@ fun StudentFinanceApp() {
                 )
             }
             composable(AppRoutes.TRANSACTIONS) {
-                FinanceSectionScreen(
-                    title = "Transactions",
-                    description = "Income and expenses will be available here."
-                )
+                LocalTransactionReviewScreen()
             }
             composable(AppRoutes.BUDGETS) {
                 FinanceSectionScreen(
