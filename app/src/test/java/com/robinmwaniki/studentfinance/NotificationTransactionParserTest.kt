@@ -39,6 +39,14 @@ class NotificationTransactionParserTest {
         assertEquals("Jane Doe", sent?.counterparty)
         assertEquals("TRANSFER", received?.type)
         assertEquals("John Doe", received?.counterparty)
+
+
+        val withBalance = NotificationTransactionParser.parse(
+            "com.safaricom.mpesa",
+            "Confirmed. Ksh500.00 transferred to Jane Doe 0712345678. New M-PESA balance is Ksh1,000.00",
+            1_800_000_000_000
+        )
+        assertEquals("TRANSFER", withBalance?.type)
     }
 
     @Test fun balanceOnlyAlert_isIgnored() {
