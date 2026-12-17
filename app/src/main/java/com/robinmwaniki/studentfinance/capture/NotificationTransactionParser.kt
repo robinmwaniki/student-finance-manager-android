@@ -33,7 +33,7 @@ object NotificationTransactionParser {
         """(?i)\b(?:sent to|received from|transferred to|transferred from|transfer(?:red)? to|transfer(?:red)? from)\b.*\b\+?\d{7,15}\b"""
     )
     private val transferKeywordPattern = Regex(
-        """(?i)\b(?:transfer|transferred|send money|sent money)\b"""
+        """(?i)\b(?:transfer(?:red)?\s+(?:to|from)|send money|sent money)\b"""
     )
     private val nairobi = ZoneId.of("Africa/Nairobi")
 
@@ -46,7 +46,7 @@ object NotificationTransactionParser {
         if (normalized.isEmpty()) return null
         val lower = normalized.lowercase()
         if (listOf("balance", "available balance", "account balance").any { lower.contains(it) } &&
-            listOf("sent", "received", "paid", "withdrawn", "debit", "credit").none { lower.contains(it) }
+            listOf("sent", "received", "paid", "withdrawn", "debit", "credit", "transferred", "transfer", "sent money", "send money").none { lower.contains(it) }
         ) return null
         if (listOf("reversal", "reversed", "reversal of").any { lower.contains(it) }) return null
         val match = amountPattern.find(normalized) ?: return null
