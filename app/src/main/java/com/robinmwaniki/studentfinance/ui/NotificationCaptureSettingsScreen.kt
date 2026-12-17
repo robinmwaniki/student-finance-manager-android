@@ -63,6 +63,9 @@ fun NotificationCaptureSettingsScreen() {
     var selected by remember {
         mutableStateOf(preferences.getStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, emptySet()).orEmpty().toSet())
     }
+    var captureEnabled by remember {
+        mutableStateOf(preferences.getBoolean(FinanceNotificationListenerService.CAPTURE_ENABLED, false))
+    }
     var smsText by remember { mutableStateOf("") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -75,6 +78,28 @@ fun NotificationCaptureSettingsScreen() {
         Text(
             "Choose only the apps that send your financial alerts. When enabled, Android may expose notification titles and text from those apps to this service. Parsing happens on this device; raw notification text is not saved or uploaded. Detected items remain drafts for your review."
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Enable notification capture", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Capture is off until you turn it on here. You can pause it at any time without removing Android notification access.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Switch(
+                checked = captureEnabled,
+                enabled = selected.isNotEmpty(),
+                onCheckedChange = { enabled ->
+                    captureEnabled = enabled
+                    preferences.edit()
+                        .putBoolean(FinanceNotificationListenerService.CAPTURE_ENABLED, enabled)
+                        .apply()
+                }
+            )
+        }
         Button(onClick = {
             context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }) {
