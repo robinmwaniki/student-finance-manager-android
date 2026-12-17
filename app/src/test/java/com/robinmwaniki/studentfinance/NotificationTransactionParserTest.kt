@@ -19,7 +19,7 @@ class NotificationTransactionParserTest {
     @Test fun sentPayment_createsExpenseDraft() {
         val result = NotificationTransactionParser.parse("com.example.wallet", "You have sent KSh 250.00 to a merchant", 1_700_000_000_000)
         assertEquals("250.00", result?.amount)
-        assertEquals("TRANSFER", result?.type)
+        assertEquals("EXPENSE", result?.type)
         assertEquals("a merchant", result?.counterparty)
     }
 
@@ -81,7 +81,7 @@ class NotificationTransactionParserTest {
         )
 
         assertEquals("1000.00", result?.amount)
-        assertEquals("EXPENSE", result?.type)
+        assertEquals("TRANSFER", result?.type)
         assertEquals("Jane Doe", result?.counterparty)
         assertEquals(
             java.time.LocalDateTime.of(2026, 12, 17, 15, 45)
