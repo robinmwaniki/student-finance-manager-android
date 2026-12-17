@@ -1,0 +1,44 @@
+package com.robinmwaniki.studentfinance.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface LocalTransactionDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(transaction: LocalTransactionEntity)
+
+    @Query("SELECT * FROM local_transactions WHERE localId = :localId LIMIT 1")
+    suspend fun findByLocalId(localId: String): LocalTransactionEntity?
+
+    @Query("SELECT * FROM local_transactions ORDER BY occurredAtEpochMillis DESC, localId DESC")
+    fun observeAll(): Flow<List<LocalTransactionEntity>>
+
+    @Query(
+        """
+        SELECT * FROM local_transactions
+        WHERE syncState IN ('PENDING', 'FAILED')
+        ORDER BY createdAtEpochMillis ASC, localId ASC
+        """
+    )
+    suspend fun getRetryable(): List<LocalTransactionEntity>
+
+    @Query(
+        """
+        UPDATE local_transactions
+        SET syncState = :state, serverId = :serverId, lastSyncError = :error,
+            updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE localId = :localId
+        """
+    )
+    suspend fun updateSyncResult(
+        localId: String,
+        state: String,
+        serverId: String?,
+        error: String?,
+        updatedAtEpochMillis: Long
+    ): Int
+}
