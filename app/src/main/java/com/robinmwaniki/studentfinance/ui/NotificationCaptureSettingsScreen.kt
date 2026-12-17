@@ -227,7 +227,7 @@ fun NotificationCaptureSettingsScreen() {
 private fun hasNotificationListenerAccess(context: Context): Boolean {
     val enabledListeners = Settings.Secure.getString(
         context.contentResolver,
-        Settings.Secure.ENABLED_NOTIFICATION_LISTENERS
+        "enabled_notification_listeners"
     ) ?: return false
     val expected = ComponentName(context, FinanceNotificationListenerService::class.java)
     return enabledListeners.split(':').any { ComponentName.unflattenFromString(it) == expected }
