@@ -21,13 +21,13 @@ data class ParsedNotificationTransaction(
 )
 
 object NotificationTransactionParser {
-    private val amountPattern = Regex("""(?i)(?:KSh|KES)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*(?:KSh|KES)""")
-    private val receiptPattern = Regex("""\\b([A-Z0-9]{8,14})\\b""", RegexOption.IGNORE_CASE)
+    private val amountPattern = Regex("""(?i)(?:KSh|KES)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:KSh|KES)""")
+    private val receiptPattern = Regex("""\b([A-Z0-9]{8,14})\b""", RegexOption.IGNORE_CASE)
     private val counterpartyPattern = Regex(
-        """(?i)\\b(?:received from|credited by|deposit from|sent to|paid to|payment to|purchase at|paid at)\\s+(.+?)(?=\\s+(?:\\+?\\d{7,15}\\b|on\\s+\\d{1,2}/\\d{1,2}/\\d{2,4}\\b|ref(?:erence)?\\b|new\\s+(?:m-pesa\\s+)?balance\\b|balance\\b)|[.,;]|$)"""
+        """(?i)\b(?:received from|credited by|deposit from|sent to|paid to|payment to|purchase at|paid at)\s+(.+?)(?=\s+(?:\+?\d{7,15}\b|on\s+\d{1,2}/\d{1,2}/\d{2,4}\b|ref(?:erence)?\b|new\s+(?:m-pesa\s+)?balance\b|balance\b)|[.,;]|$)"""
     )
     private val transactionDatePattern = Regex(
-        """(?i)\\bon\\s+(\\d{1,2}/\\d{1,2}/\\d{2,4})(?:\\s+at\\s+(\\d{1,2}:\\d{2}\\s*(?:AM|PM)))?"""
+        """(?i)\bon\s+(\d{1,2}/\d{1,2}/\d{2,4})(?:\s+at\s+(\d{1,2}:\d{2}\s*(?:AM|PM)))?"""
     )
     private val nairobi = ZoneId.of("Africa/Nairobi")
 
