@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import com.robinmwaniki.studentfinance.capture.FinanceNotificationListenerService
+import com.robinmwaniki.studentfinance.capture.NotificationCapturePolicy
 import com.robinmwaniki.studentfinance.capture.NotificationTransactionParser
 import com.robinmwaniki.studentfinance.data.local.LocalTransactionEntity
 import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
@@ -230,5 +231,5 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
         "enabled_notification_listeners"
     ) ?: return false
     val expected = ComponentName(context, FinanceNotificationListenerService::class.java)
-    return enabledListeners.split(':').any { ComponentName.unflattenFromString(it) == expected }
+    return NotificationCapturePolicy.hasListenerAccess(enabledListeners, expected.flattenToString())
 }
