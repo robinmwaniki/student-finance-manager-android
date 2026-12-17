@@ -3,6 +3,7 @@ package com.robinmwaniki.studentfinance
 import com.robinmwaniki.studentfinance.capture.NotificationTransactionParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class NotificationTransactionParserTest {
@@ -24,14 +25,23 @@ class NotificationTransactionParserTest {
         assertNull(NotificationTransactionParser.parse("com.example.bank", "Your available balance is KSh 3,000.00", 1_700_000_000_000))
     }
 
-    @Test fun unrelatedAndMalformedMessages_areIgnored() {
+    @Test fun unrelatedMalformedAndReversalMessages_areIgnored() {
         assertNull(NotificationTransactionParser.parse("app", "Hello there", 10L))
         assertNull(NotificationTransactionParser.parse("app", "You paid KSh zero", 10L))
+        assertNull(NotificationTransactionParser.parse("app", "Reversal of KSh 500.00 for payment AB12CD34", 10L))
     }
 
-    @Test fun sameReceiptProducesSameIdempotencyKey() {
-        val first = NotificationTransactionParser.parse("com.example.wallet", "Received KSh 90.00 Ref AB12CD34", 10L)
-        val second = NotificationTransactionParser.parse("com.example.wallet", "Received KSh 90.00 Ref AB12CD34", 20L)
-        assertEquals(first?.idempotencyKey, second?.idempotencyKey)
+    @Test fun sameReceiptProducesSameIdempotencyKeyAcrossCaptureSources() {
+        val notification = NotificationTransactionParser.parse("com.example.wallet", "Received KSh 90.00 Ref AB12CD34", 10L)
+        val sms = NotificationTransactionParser.parseSms("Received KSh 90.00 Ref AB12CD34", 20L)
+        assertEquals(notification?.idempotencyKey, sms?.idempotencyKey)
+    }
+
+    @Test fun smsWithoutReceiptUsesStableTimestampAndManualSource() {
+        val first = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 10L)
+        val retry = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 10L)
+        val otherTime = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 20L)
+        assertEquals(first?.idempotencyKey, retry?.idempotencyKey)
+        assertNotEquals(first?.idempotencyKey, otherTime?.idempotencyKey)
     }
 }
