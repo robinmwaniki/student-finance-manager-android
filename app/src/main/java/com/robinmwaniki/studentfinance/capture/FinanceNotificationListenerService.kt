@@ -32,6 +32,11 @@ class FinanceNotificationListenerService : NotificationListenerService() {
         if (text.isBlank()) return
         val parsed = NotificationTransactionParser.parse(sbn.packageName, text, sbn.postTime) ?: return
         serviceScope.launch {
+            val currentPreferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            val stillAllowed = currentPreferences.getBoolean(CAPTURE_ENABLED, false) &&
+                sbn.packageName in currentPreferences.getStringSet(ALLOWED_PACKAGES, emptySet()).orEmpty()
+            if (!stillAllowed) return@launch
+
             val now = System.currentTimeMillis()
             val draft = LocalTransactionEntity(
                 localId = UUID.randomUUID().toString(),
