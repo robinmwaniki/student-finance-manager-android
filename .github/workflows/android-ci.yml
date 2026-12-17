@@ -46,7 +46,8 @@ jobs:
           profile: pixel_2
           cores: 4
           emulator-boot-timeout: 900
-          disable-animations: true
+          # Room DAO instrumentation does not exercise UI animations; avoid extra ADB settings commands during boot.
+          disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-linux-hw-accel: true
           script: gradle --no-daemon :app:connectedDebugAndroidTest
