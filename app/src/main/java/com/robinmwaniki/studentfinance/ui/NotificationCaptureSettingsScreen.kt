@@ -1,5 +1,7 @@
 package com.robinmwaniki.studentfinance.ui
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.database.sqlite.SQLiteConstraintException
@@ -17,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import com.robinmwaniki.studentfinance.capture.FinanceNotificationListenerService
@@ -66,6 +72,26 @@ fun NotificationCaptureSettingsScreen() {
     var captureEnabled by remember {
         mutableStateOf(preferences.getBoolean(FinanceNotificationListenerService.CAPTURE_ENABLED, false))
     }
+    var notificationAccessEnabled by remember(context) {
+        mutableStateOf(hasNotificationListenerAccess(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val hasAccess = hasNotificationListenerAccess(context)
+                notificationAccessEnabled = hasAccess
+                if (!hasAccess && captureEnabled) {
+                    captureEnabled = false
+                    preferences.edit()
+                        .putBoolean(FinanceNotificationListenerService.CAPTURE_ENABLED, false)
+                        .apply()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var smsText by remember { mutableStateOf("") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -77,6 +103,15 @@ fun NotificationCaptureSettingsScreen() {
         Text("Notification capture", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Choose only the apps that send your financial alerts. When enabled, Android may expose notification titles and text from those apps to this service. Parsing happens on this device; raw notification text is not saved or uploaded. Detected items remain drafts for your review."
+        )
+        Text(
+            if (notificationAccessEnabled) {
+                "Android notification access is enabled."
+            } else {
+                "Android notification access is not enabled. Capture stays paused until you enable it in Android Settings."
+            },
+            color = if (notificationAccessEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -91,7 +126,7 @@ fun NotificationCaptureSettingsScreen() {
             }
             Switch(
                 checked = captureEnabled,
-                enabled = selected.isNotEmpty(),
+                enabled = selected.isNotEmpty() && (captureEnabled || notificationAccessEnabled),
                 onCheckedChange = { enabled ->
                     captureEnabled = enabled
                     preferences.edit()
@@ -103,7 +138,7 @@ fun NotificationCaptureSettingsScreen() {
         Button(onClick = {
             context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }) {
-            Text("Open Android notification access")
+            Text(if (notificationAccessEnabled) "Manage Android notification access" else "Enable Android notification access")
         }
         Text("Allowed source apps", style = MaterialTheme.typography.titleMedium)
         LazyColumn(
@@ -186,4 +221,14 @@ fun NotificationCaptureSettingsScreen() {
         }
         importStatus?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
+}
+
+
+private fun hasNotificationListenerAccess(context: Context): Boolean {
+    val enabledListeners = Settings.Secure.getString(
+        context.contentResolver,
+        "enabled_notification_listeners"
+    ) ?: return false
+    val expected = ComponentName(context, FinanceNotificationListenerService::class.java)
+    return enabledListeners.split(':').any { ComponentName.unflattenFromString(it) == expected }
 }
