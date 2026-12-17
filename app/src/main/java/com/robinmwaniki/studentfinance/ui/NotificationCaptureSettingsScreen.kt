@@ -157,8 +157,11 @@ fun NotificationCaptureSettingsScreen() {
                             type = parsed.type,
                             amount = parsed.amount,
                             currencyCode = parsed.currencyCode,
-                            description = "Manually imported SMS" +
-                                (parsed.receiptReference?.let { " · Ref $it" } ?: ""),
+                            description = buildString {
+                                append("Manually imported SMS")
+                                parsed.counterparty?.let { append(" · ").append(it) }
+                                parsed.receiptReference?.let { append(" · Ref ").append(it) }
+                            },
                             occurredAtEpochMillis = parsed.occurredAtEpochMillis,
                             createdAtEpochMillis = now,
                             updatedAtEpochMillis = now,
