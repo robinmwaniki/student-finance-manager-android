@@ -85,10 +85,7 @@ fun StudentFinanceApp() {
                 )
             }
             composable(AppRoutes.SETTINGS) {
-                FinanceSectionScreen(
-                    title = "Settings",
-                    description = "Manage your account, security and app preferences here."
-                )
+                NotificationCaptureSettingsScreen()
             }
         }
     }

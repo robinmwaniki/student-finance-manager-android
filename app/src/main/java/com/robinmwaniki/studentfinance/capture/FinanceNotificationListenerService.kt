@@ -1,0 +1,57 @@
+package com.robinmwaniki.studentfinance.capture
+
+import android.app.Notification
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.robinmwaniki.studentfinance.data.local.LocalTransactionEntity
+import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/** Saves drafts from explicitly allowlisted apps; never submits them to the server. */
+class FinanceNotificationListenerService : NotificationListenerService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val allowed = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getStringSet(ALLOWED_PACKAGES, emptySet()).orEmpty()
+        if (sbn.packageName !in allowed) return
+        val extras = sbn.notification?.extras ?: return
+        val text = buildString {
+            append(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
+            append(' ')
+            append(extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { append(' '); append(it) }
+            append(' ')
+            append(extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty())
+        }.trim()
+        if (text.isBlank()) return
+        val parsed = NotificationTransactionParser.parse(sbn.packageName, text, sbn.postTime) ?: return
+        serviceScope.launch {
+            val now = System.currentTimeMillis()
+            val draft = LocalTransactionEntity(
+                localId = UUID.randomUUID().toString(),
+                type = parsed.type,
+                amount = parsed.amount,
+                currencyCode = parsed.currencyCode,
+                description = "Notification draft (${sbn.packageName})" +
+                    (parsed.receiptReference?.let { " · Ref $it" } ?: ""),
+                occurredAtEpochMillis = parsed.occurredAtEpochMillis,
+                createdAtEpochMillis = now,
+                updatedAtEpochMillis = now,
+                idempotencyKey = parsed.idempotencyKey
+            )
+            runCatching {
+                StudentFinanceDatabase.getInstance(applicationContext).localTransactionDao().insert(draft)
+            }
+        }
+    }
+
+    companion object {
+        const val PREFERENCES = "notification_capture"
+        const val ALLOWED_PACKAGES = "allowed_source_packages"
+    }
+}
