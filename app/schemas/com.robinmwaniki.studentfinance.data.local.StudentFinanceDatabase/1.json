@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "4a619ff0d9602987738840707f635bf0",
+    "entities": [
+      {
+        "tableName": "local_transactions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` TEXT NOT NULL, `serverId` TEXT, `type` TEXT NOT NULL, `amount` TEXT NOT NULL, `currencyCode` TEXT NOT NULL, `description` TEXT NOT NULL, `occurredAtEpochMillis` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `idempotencyKey` TEXT NOT NULL, `syncState` TEXT NOT NULL, `lastSyncError` TEXT, PRIMARY KEY(`localId`))",
+        "fields": [
+          {"fieldPath":"localId","columnName":"localId","affinity":"TEXT","notNull":true},
+          {"fieldPath":"serverId","columnName":"serverId","affinity":"TEXT"},
+          {"fieldPath":"type","columnName":"type","affinity":"TEXT","notNull":true},
+          {"fieldPath":"amount","columnName":"amount","affinity":"TEXT","notNull":true},
+          {"fieldPath":"currencyCode","columnName":"currencyCode","affinity":"TEXT","notNull":true},
+          {"fieldPath":"description","columnName":"description","affinity":"TEXT","notNull":true},
+          {"fieldPath":"occurredAtEpochMillis","columnName":"occurredAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"createdAtEpochMillis","columnName":"createdAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"updatedAtEpochMillis","columnName":"updatedAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"idempotencyKey","columnName":"idempotencyKey","affinity":"TEXT","notNull":true},
+          {"fieldPath":"syncState","columnName":"syncState","affinity":"TEXT","notNull":true},
+          {"fieldPath":"lastSyncError","columnName":"lastSyncError","affinity":"TEXT"}
+        ],
+        "primaryKey":{"autoGenerate":false,"columnNames":["localId"]},
+        "indices": [
+          {"name":"index_local_transactions_syncState_createdAtEpochMillis","unique":false,"columnNames":["syncState","createdAtEpochMillis"],"orders":[],"createSql":"CREATE INDEX IF NOT EXISTS `index_local_transactions_syncState_createdAtEpochMillis` ON `${TABLE_NAME}` (`syncState`, `createdAtEpochMillis`)"},
+          {"name":"index_local_transactions_idempotencyKey","unique":true,"columnNames":["idempotencyKey"],"orders":[],"createSql":"CREATE UNIQUE INDEX IF NOT EXISTS `index_local_transactions_idempotencyKey` ON `${TABLE_NAME}` (`idempotencyKey`)"},
+          {"name":"index_local_transactions_serverId","unique":false,"columnNames":["serverId"],"orders":[],"createSql":"CREATE INDEX IF NOT EXISTS `index_local_transactions_serverId` ON `${TABLE_NAME}` (`serverId`)"}
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4a619ff0d9602987738840707f635bf0')"
+    ]
+  }
+}
