@@ -24,3 +24,9 @@ Financial rules and authoritative ledger records remain on the Laravel backend. 
 - JDK 17 or the JDK version required by the Gradle wrapper.
 
 The exact API contract and authentication flow will be finalized against the backend before authenticated features are connected.
+
+## Notification capture privacy controls
+
+Notification capture is off by default. The user must both grant Android notification access and enable capture in the app. Only packages individually selected in the source-app allowlist are processed. The in-app switch pauses capture immediately without requiring the user to revoke Android's system permission; turning it off prevents new notification content from being parsed or stored. Parsed transactions remain local drafts and are never posted automatically.
+
+Raw notification text is read transiently for parsing and is not written to Room, logs, or network requests. Review Google Play's notification access disclosure and data-safety requirements before distribution.
