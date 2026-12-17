@@ -29,6 +29,12 @@ object NotificationTransactionParser {
     private val transactionDatePattern = Regex(
         """(?i)\bon\s+(\d{1,2}/\d{1,2}/\d{2,4})(?:\s+at\s+(\d{1,2}:\d{2}\s*(?:AM|PM)))?"""
     )
+    private val personToPersonTransferPattern = Regex(
+        """(?i)\b(?:sent to|received from|transferred to|transferred from|transfer(?:red)? to|transfer(?:red)? from)\b.*\b\+?\d{7,15}\b"""
+    )
+    private val transferKeywordPattern = Regex(
+        """(?i)\b(?:transfer|transferred|send money|sent money)\b"""
+    )
     private val nairobi = ZoneId.of("Africa/Nairobi")
 
     fun parseSms(text: String, occurredAtEpochMillis: Long): ParsedNotificationTransaction? =
@@ -47,7 +53,11 @@ object NotificationTransactionParser {
         val rawAmount = (match.groups[1]?.value ?: match.groups[2]?.value)?.replace(",", "") ?: return null
         val amount = runCatching { BigDecimal(rawAmount) }.getOrNull() ?: return null
         if (amount <= BigDecimal.ZERO) return null
+        // Person-to-person movements are not income or consumption. Keep them
+        // as transfer drafts so they cannot distort income/expense summaries.
         val type = when {
+            transferKeywordPattern.containsMatchIn(normalized) ||
+                personToPersonTransferPattern.containsMatchIn(normalized) -> "TRANSFER"
             listOf("received", "credited", "deposit", "you have received").any { lower.contains(it) } -> "INCOME"
             listOf("sent", "paid", "withdrawn", "debited", "purchase", "payment").any { lower.contains(it) } -> "EXPENSE"
             else -> return null
