@@ -2,6 +2,11 @@ package com.robinmwaniki.studentfinance.capture
 
 import java.math.BigDecimal
 import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Parses conservative transaction drafts; raw message text is never persisted. */
 data class ParsedNotificationTransaction(
@@ -9,20 +14,29 @@ data class ParsedNotificationTransaction(
     val currencyCode: String,
     val type: String,
     val receiptReference: String?,
+    val counterparty: String?,
     val idempotencyKey: String,
-    val occurredAtEpochMillis: Long
+    val occurredAtEpochMillis: Long,
+    val transactionDateEpochMillis: Long?
 )
 
 object NotificationTransactionParser {
-    private val amountPattern = Regex("""(?i)(?:KSh|KES)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:KSh|KES)""")
-    private val receiptPattern = Regex("""\b([A-Z0-9]{8,14})\b""", RegexOption.IGNORE_CASE)
+    private val amountPattern = Regex("""(?i)(?:KSh|KES)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*(?:KSh|KES)""")
+    private val receiptPattern = Regex("""\\b([A-Z0-9]{8,14})\\b""", RegexOption.IGNORE_CASE)
+    private val counterpartyPattern = Regex(
+        """(?i)\\b(?:received from|credited by|deposit from|sent to|paid to|payment to|purchase at|paid at)\\s+(.+?)(?=\\s+(?:\\+?\\d{7,15}\\b|on\\s+\\d{1,2}/\\d{1,2}/\\d{2,4}\\b|ref(?:erence)?\\b|new\\s+(?:m-pesa\\s+)?balance\\b|balance\\b)|[.,;]|$)"""
+    )
+    private val transactionDatePattern = Regex(
+        """(?i)\\bon\\s+(\\d{1,2}/\\d{1,2}/\\d{2,4})(?:\\s+at\\s+(\\d{1,2}:\\d{2}\\s*(?:AM|PM)))?"""
+    )
+    private val nairobi = ZoneId.of("Africa/Nairobi")
 
     fun parseSms(text: String, occurredAtEpochMillis: Long): ParsedNotificationTransaction? =
         parse("manual-sms-import", text, occurredAtEpochMillis)
 
     /** Returns null for balance-only alerts, malformed amounts, reversals and unrelated text. */
     fun parse(packageName: String, text: String, postedAtEpochMillis: Long): ParsedNotificationTransaction? {
-        val normalized = text.replace("\u00a0", " ").trim()
+        val normalized = text.replace("\\u00a0", " ").trim()
         if (normalized.isEmpty()) return null
         val lower = normalized.lowercase()
         if (listOf("balance", "available balance", "account balance").any { lower.contains(it) } &&
@@ -40,6 +54,11 @@ object NotificationTransactionParser {
         }
         val receipt = receiptPattern.findAll(normalized).map { it.groupValues[1].uppercase() }
             .firstOrNull { it.any(Char::isDigit) && it.any(Char::isLetter) }
+        val counterparty = counterpartyPattern.find(normalized)?.groupValues?.get(1)
+            ?.trim()
+            ?.trimEnd('.', ',', ';')
+            ?.takeIf { it.isNotBlank() }
+        val transactionDate = parseTransactionDate(normalized)
         // Receipt keys omit the capture source so SMS and notification imports deduplicate.
         val keyMaterial = receipt?.let { "receipt:$it" }
             ?: "$packageName:${amount.stripTrailingZeros().toPlainString()}:$type:$postedAtEpochMillis"
@@ -51,8 +70,27 @@ object NotificationTransactionParser {
             currencyCode = "KES",
             type = type,
             receiptReference = receipt,
+            counterparty = counterparty,
             idempotencyKey = "transaction:$digest",
-            occurredAtEpochMillis = postedAtEpochMillis
+            occurredAtEpochMillis = transactionDate ?: postedAtEpochMillis,
+            transactionDateEpochMillis = transactionDate
         )
+    }
+
+    private fun parseTransactionDate(message: String): Long? {
+        val match = transactionDatePattern.find(message) ?: return null
+        val dateText = match.groupValues[1]
+        val timeText = match.groupValues[2]
+        return runCatching {
+            val date = if (dateText.substringAfterLast('/').length == 2) {
+                LocalDate.parse(dateText, DateTimeFormatter.ofPattern("d/M/yy", Locale.ENGLISH))
+            } else {
+                LocalDate.parse(dateText, DateTimeFormatter.ofPattern("d/M/uuuu", Locale.ENGLISH))
+            }
+            val time = if (timeText.isBlank()) LocalTime.MIDNIGHT
+            else LocalTime.parse(timeText.uppercase(Locale.ENGLISH).replace(Regex("\\s+"), " "),
+                DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+            date.atTime(time).atZone(nairobi).toInstant().toEpochMilli()
+        }.getOrNull()
     }
 }
