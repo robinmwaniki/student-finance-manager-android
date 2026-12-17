@@ -46,10 +46,11 @@ jobs:
           profile: pixel_2
           cores: 4
           emulator-boot-timeout: 900
-          # Room DAO instrumentation does not exercise UI animations; avoid extra ADB settings commands during boot.
-          disable-animations: false
+          disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
-          disable-linux-hw-accel: true
+          # GitHub-hosted Ubuntu runners provide KVM; keep hardware acceleration enabled
+          # so the emulator can boot reliably within the job timeout.
+          disable-linux-hw-accel: false
           script: gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Verify Room schema is committed
