@@ -28,4 +28,29 @@ class NotificationCapturePolicyTest {
     fun emptyAllowlistNeverCaptures() {
         assertFalse(NotificationCapturePolicy.shouldCapture(true, "com.safaricom.mpesa", emptySet()))
     }
+
+    @Test
+    fun missingOrEmptySystemPermissionListMeansAccessIsRevoked() {
+        assertFalse(NotificationCapturePolicy.hasListenerAccess(null, "com.example/.Listener"))
+        assertFalse(NotificationCapturePolicy.hasListenerAccess("", "com.example/.Listener"))
+        assertFalse(NotificationCapturePolicy.hasListenerAccess(" ", "com.example/.Listener"))
+    }
+
+    @Test
+    fun listenerAccessRequiresExactComponentMatch() {
+        val expected = "com.robinmwaniki.studentfinance/.capture.FinanceNotificationListenerService"
+        assertTrue(NotificationCapturePolicy.hasListenerAccess(expected, expected))
+        assertTrue(
+            NotificationCapturePolicy.hasListenerAccess(
+                "com.other/.Listener:$expected:com.third/.Listener",
+                expected
+            )
+        )
+        assertFalse(
+            NotificationCapturePolicy.hasListenerAccess(
+                "com.robinmwaniki.studentfinance/.OtherListener",
+                expected
+            )
+        )
+    }
 }
