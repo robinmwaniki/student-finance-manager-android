@@ -17,7 +17,7 @@ interface LocalTransactionDao {
     @Query("SELECT * FROM local_transactions ORDER BY occurredAtEpochMillis DESC, localId DESC")
     fun observeAll(): Flow<List<LocalTransactionEntity>>
 
-    @Query("DELETE FROM local_transactions WHERE localId = :localId AND syncState != 'SYNCED'")
+    @Query("DELETE FROM local_transactions WHERE localId = :localId AND syncState IN ('PENDING', 'FAILED', 'CONFLICT')")
     suspend fun deleteUnsubmittedDraft(localId: String): Int
 
     @Query(
