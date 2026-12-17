@@ -30,7 +30,7 @@ object NotificationTransactionParser {
         """(?i)\bon\s+(\d{1,2}/\d{1,2}/\d{2,4})(?:\s+at\s+(\d{1,2}:\d{2}\s*(?:AM|PM)))?"""
     )
     private val personToPersonTransferPattern = Regex(
-        """(?i)\b(?:sent to|received from|transferred to|transferred from|transfer(?:red)? to|transfer(?:red)? from)\b.*\b\+?\d{7,15}\b"""
+        """(?i)\b(?:sent to|received\b.*\bfrom|transferred to|transferred from|transfer(?:red)? to|transfer(?:red)? from)\b.*\b\+?\d{7,15}\b"""
     )
     private val transferKeywordPattern = Regex(
         """(?i)\b(?:transfer(?:red)?\s+(?:to|from)|send money|sent money)\b"""
