@@ -36,7 +36,7 @@ object NotificationTransactionParser {
 
     /** Returns null for balance-only alerts, malformed amounts, reversals and unrelated text. */
     fun parse(packageName: String, text: String, postedAtEpochMillis: Long): ParsedNotificationTransaction? {
-        val normalized = text.replace("\\u00a0", " ").trim()
+        val normalized = text.replace("\u00a0", " ").trim()
         if (normalized.isEmpty()) return null
         val lower = normalized.lowercase()
         if (listOf("balance", "available balance", "account balance").any { lower.contains(it) } &&
