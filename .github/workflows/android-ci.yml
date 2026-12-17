@@ -35,3 +35,11 @@ jobs:
 
       - name: Verify Android project
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Upload generated Room schema
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema
+          path: app/schemas/
+          if-no-files-found: warn
