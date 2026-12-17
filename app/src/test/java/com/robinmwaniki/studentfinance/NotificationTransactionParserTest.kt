@@ -23,6 +23,24 @@ class NotificationTransactionParserTest {
         assertEquals("a merchant", result?.counterparty)
     }
 
+    @Test fun personToPersonTransfers_areNotMisclassifiedAsIncomeOrExpense() {
+        val sent = NotificationTransactionParser.parse(
+            "com.safaricom.mpesa",
+            "QK12AB34CD Confirmed. Ksh500.00 sent to Jane Doe 0712345678 on 17/12/26 at 3:45 PM",
+            1_800_000_000_000
+        )
+        val received = NotificationTransactionParser.parse(
+            "com.safaricom.mpesa",
+            "QK12AB34CE Confirmed. You have received Ksh500.00 from John Doe 0712345678 on 17/12/26 at 3:45 PM",
+            1_800_000_000_000
+        )
+
+        assertEquals("TRANSFER", sent?.type)
+        assertEquals("Jane Doe", sent?.counterparty)
+        assertEquals("TRANSFER", received?.type)
+        assertEquals("John Doe", received?.counterparty)
+    }
+
     @Test fun balanceOnlyAlert_isIgnored() {
         assertNull(NotificationTransactionParser.parse("com.example.bank", "Your available balance is KSh 3,000.00", 1_700_000_000_000))
     }
