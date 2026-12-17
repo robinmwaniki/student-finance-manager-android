@@ -13,12 +13,14 @@ class NotificationTransactionParserTest {
         assertEquals("INCOME", result?.type)
         assertEquals("KES", result?.currencyCode)
         assertEquals("QW12ER34", result?.receiptReference)
+        assertEquals("Jane", result?.counterparty)
     }
 
     @Test fun sentPayment_createsExpenseDraft() {
         val result = NotificationTransactionParser.parse("com.example.wallet", "You have sent KSh 250.00 to a merchant", 1_700_000_000_000)
         assertEquals("250.00", result?.amount)
         assertEquals("EXPENSE", result?.type)
+        assertEquals("a merchant", result?.counterparty)
     }
 
     @Test fun balanceOnlyAlert_isIgnored() {
