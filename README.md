@@ -16,7 +16,7 @@ Initial repository setup. The implementation is tracked in the [backend epic](ht
 - WorkManager for durable synchronization and retry handling.
 - Android Keystore-backed token protection.
 
-Financial rules and authoritative ledger records remain on the Laravel backend. Imported SMS or notification data must be reviewed and explicitly confirmed before it can create a transaction.
+Financial rules and authoritative ledger records remain on the Laravel backend. Imported SMS or notification data must be reviewed and explicitly confirmed before it can create a transaction. See [notification capture privacy, setup and limitations](docs/NOTIFICATION_CAPTURE.md).
 
 ## Requirements
 
