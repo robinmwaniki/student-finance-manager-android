@@ -2,33 +2,44 @@ package com.robinmwaniki.studentfinance.ui
 
 import android.content.Intent
 import android.provider.Settings
+import android.database.sqlite.SQLiteConstraintException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import com.robinmwaniki.studentfinance.capture.FinanceNotificationListenerService
+import com.robinmwaniki.studentfinance.capture.NotificationTransactionParser
+import com.robinmwaniki.studentfinance.data.local.LocalTransactionEntity
+import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
 private data class LaunchableApp(val packageName: String, val label: String)
 
-/** Lets the user choose which installed apps may create local transaction drafts. */
+/** Notification preferences and permission-free, user-initiated SMS text import. */
 @Composable
 fun NotificationCaptureSettingsScreen() {
     val context = LocalContext.current
@@ -53,6 +64,9 @@ fun NotificationCaptureSettingsScreen() {
     var selected by remember {
         mutableStateOf(preferences.getStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, emptySet()).orEmpty().toSet())
     }
+    var smsText by remember { mutableStateOf("") }
+    var importStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -68,7 +82,10 @@ fun NotificationCaptureSettingsScreen() {
             Text("Open Android notification access")
         }
         Text("Allowed source apps", style = MaterialTheme.typography.titleMedium)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             items(apps, key = { it.packageName }) { app ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -90,5 +107,56 @@ fun NotificationCaptureSettingsScreen() {
                 }
             }
         }
+        Text("Import an SMS manually", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Paste one M-Pesa or bank transaction message. It is parsed on this device and saved as a reviewable draft. No SMS inbox permission is requested and the pasted message is not stored."
+        )
+        OutlinedTextField(
+            value = smsText,
+            onValueChange = { smsText = it; importStatus = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Paste transaction SMS") },
+            minLines = 3,
+            maxLines = 5
+        )
+        Button(
+            enabled = smsText.isNotBlank(),
+            onClick = {
+                val parsed = NotificationTransactionParser.parseSms(smsText, System.currentTimeMillis())
+                if (parsed == null) {
+                    importStatus = "Not recognized. Balance alerts, reversals and unrelated messages are not imported."
+                } else {
+                    scope.launch {
+                        val now = System.currentTimeMillis()
+                        val draft = LocalTransactionEntity(
+                            localId = UUID.randomUUID().toString(),
+                            type = parsed.type,
+                            amount = parsed.amount,
+                            currencyCode = parsed.currencyCode,
+                            description = "Manually imported SMS" +
+                                (parsed.receiptReference?.let { " · Ref $it" } ?: ""),
+                            occurredAtEpochMillis = parsed.occurredAtEpochMillis,
+                            createdAtEpochMillis = now,
+                            updatedAtEpochMillis = now,
+                            idempotencyKey = parsed.idempotencyKey
+                        )
+                        importStatus = try {
+                            withContext(Dispatchers.IO) {
+                                StudentFinanceDatabase.getInstance(context).localTransactionDao().insert(draft)
+                            }
+                            smsText = ""
+                            "Draft saved. Review it before syncing or posting."
+                        } catch (_: SQLiteConstraintException) {
+                            "This transaction was already imported."
+                        } catch (_: Exception) {
+                            "The draft could not be saved. Please try again."
+                        }
+                    }
+                }
+            }
+        ) {
+            Text("Create transaction draft")
+        }
+        importStatus?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
