@@ -24,15 +24,12 @@ class FinanceNotificationListenerService : NotificationListenerService() {
         val allowed = preferences.getStringSet(ALLOWED_PACKAGES, emptySet()).orEmpty()
         if (!NotificationCapturePolicy.shouldCapture(captureEnabled, sbn.packageName, allowed)) return
         val extras = sbn.notification?.extras ?: return
-        val text = buildString {
-            append(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
-            append(' ')
-            append(extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
-            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { append(' '); append(it) }
-            append(' ')
-            append(extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty())
-        }.trim()
-        if (text.isBlank()) return
+        val text = NotificationTextLimiter.combine(
+            title = extras.getCharSequence(Notification.EXTRA_TITLE),
+            body = extras.getCharSequence(Notification.EXTRA_TEXT),
+            lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES),
+            bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+        ) ?: return
         val parsed = NotificationTransactionParser.parse(sbn.packageName, text, sbn.postTime) ?: return
         serviceScope.launch {
             val currentPreferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
