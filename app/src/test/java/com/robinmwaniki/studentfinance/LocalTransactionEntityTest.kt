@@ -28,6 +28,15 @@ class LocalTransactionEntityTest {
     }
 
     @Test
+    fun onlyUnsubmittedStatesCanBeDiscarded() {
+        assertEquals(true, SyncState.PENDING.canBeDiscarded)
+        assertEquals(true, SyncState.FAILED.canBeDiscarded)
+        assertEquals(true, SyncState.CONFLICT.canBeDiscarded)
+        assertEquals(false, SyncState.SYNCING.canBeDiscarded)
+        assertEquals(false, SyncState.SYNCED.canBeDiscarded)
+    }
+
+    @Test
     fun syncStatesKeepConflictDistinctFromRetryableFailure() {
         assertNotEquals(SyncState.CONFLICT, SyncState.FAILED)
         assertEquals(
