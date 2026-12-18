@@ -168,6 +168,36 @@ class LocalTransactionDaoTest {
         assertTrue(dao.findByLocalId("conflict")?.type == "EXPENSE")
     }
 
+    @Test
+    fun interruptedSyncClaimsBecomeRetryableButRecentClaimsRemainSyncing() = runBlocking {
+        dao.insert(transaction("stale", "stale-key"))
+        dao.insert(transaction("recent", "recent-key"))
+        dao.insert(transaction("already-synced", "synced-key", SyncState.SYNCED))
+        dao.insert(transaction("server-backed", "server-key").copy(serverId = "server-7"))
+
+        assertEquals(1, dao.markSyncing("stale", 100))
+        assertEquals(1, dao.markSyncing("recent", 900))
+        assertEquals(
+            1,
+            dao.updateSyncResult(
+                localId = "server-backed",
+                state = SyncState.SYNCING.name,
+                serverId = null,
+                error = null,
+                updatedAtEpochMillis = 100
+            ).let { 0 } // A row cannot enter SYNCING through a server-result transition.
+        )
+
+        assertEquals(1, dao.recoverInterruptedSyncs(staleBeforeEpochMillis = 500, recoveredAtEpochMillis = 1_000))
+        val stale = dao.findByLocalId("stale")
+        assertEquals(SyncState.FAILED.name, stale?.syncState)
+        assertTrue(stale?.lastSyncError?.contains("interrupted") == true)
+        assertEquals(1, dao.getRetryable().count { it.localId == "stale" })
+        assertEquals(SyncState.SYNCING.name, dao.findByLocalId("recent")?.syncState)
+        assertEquals(SyncState.SYNCED.name, dao.findByLocalId("already-synced")?.syncState)
+        assertEquals("server-7", dao.findByLocalId("server-backed")?.serverId)
+    }
+
     private fun transaction(
         localId: String,
         idempotencyKey: String,
