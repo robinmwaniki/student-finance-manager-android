@@ -93,21 +93,25 @@ fun LocalBudgetsScreen() {
                     val now = System.currentTimeMillis()
                     val existing = budgets.firstOrNull { it.budgetId == editingId }
                     scope.launch {
-                        database.localBudgetDao().save(
-                            LocalBudgetEntity(
-                                budgetId = editingId ?: UUID.randomUUID().toString(),
-                                category = category.trim(),
-                                limitAmount = input.normalizedAmount(),
-                                period = period.name,
-                                createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
-                                updatedAtEpochMillis = now
-                            )
+                        val budget = LocalBudgetEntity(
+                            budgetId = editingId ?: UUID.randomUUID().toString(),
+                            category = category.trim(),
+                            limitAmount = input.normalizedAmount(),
+                            period = period.name,
+                            createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
+                            updatedAtEpochMillis = now
                         )
-                        category = ""
+                        try {
+                            if (existing == null) database.localBudgetDao().insert(budget)
+                            else database.localBudgetDao().update(budget)
+                            category = ""
                         amount = ""
                         period = BudgetPeriod.MONTHLY
-                        editingId = null
-                        error = null
+                            editingId = null
+                            error = null
+                        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+                            error = "A ${period.name.lowercase()} budget for this category already exists."
+                        }
                     }
                 }
             }) { Text(if (editingId == null) "Add budget" else "Save changes") }
