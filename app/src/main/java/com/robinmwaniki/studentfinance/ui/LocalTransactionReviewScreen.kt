@@ -119,21 +119,24 @@ fun LocalTransactionReviewScreen() {
                     syncState = SyncState.PENDING.name
                 )
                 scope.launch {
-                    val saved = try {
-                        withContext(Dispatchers.IO) { dao.insert(draft) }
-                        true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        false
+                    try {
+                        val saved = try {
+                            withContext(Dispatchers.IO) { dao.insert(draft) }
+                            true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            false
+                        }
+                        statusMessage = if (saved) {
+                            "Draft saved on this device. It has not been posted or synchronized."
+                        } else {
+                            "Could not save this draft. Please try again."
+                        }
+                        if (saved) showCreateDialog = false
+                    } finally {
+                        isSavingDraft = false
                     }
-                    statusMessage = if (saved) {
-                        "Draft saved on this device. It has not been posted or synchronized."
-                    } else {
-                        "Could not save this draft. Please try again."
-                    }
-                    if (saved) showCreateDialog = false
-                    isSavingDraft = false
                 }
             }
         )
@@ -148,29 +151,32 @@ fun LocalTransactionReviewScreen() {
                 if (isSavingDraft) return@TransactionDraftDialog
                 isSavingDraft = true
                 scope.launch {
-                    val updated = try {
-                        withContext(Dispatchers.IO) {
-                            dao.updateEditableDraft(
-                                localId = draft.localId,
-                                type = type,
-                                amount = amount,
-                                description = description,
-                                updatedAtEpochMillis = System.currentTimeMillis()
-                            )
+                    try {
+                        val updated = try {
+                            withContext(Dispatchers.IO) {
+                                dao.updateEditableDraft(
+                                    localId = draft.localId,
+                                    type = type,
+                                    amount = amount,
+                                    description = description,
+                                    updatedAtEpochMillis = System.currentTimeMillis()
+                                )
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            statusMessage = "Could not update this draft because local storage is unavailable. Please try again."
+                            return@launch
                         }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        statusMessage = "Could not update this draft because local storage is unavailable. Please try again."
-                        return@launch
+                        statusMessage = if (updated == 1) {
+                            "Draft updated on this device. Its original review and idempotency identity were preserved."
+                        } else {
+                            "This draft can no longer be edited. Refresh the list and review its current status."
+                        }
+                        if (updated == 1) selectedForEdit = null
+                    } finally {
+                        isSavingDraft = false
                     }
-                    statusMessage = if (updated == 1) {
-                        "Draft updated on this device. Its original review and idempotency identity were preserved."
-                    } else {
-                        "This draft can no longer be edited. Refresh the list and review its current status."
-                    }
-                    if (updated == 1) selectedForEdit = null
-                    isSavingDraft = false
                 }
             }
         )
