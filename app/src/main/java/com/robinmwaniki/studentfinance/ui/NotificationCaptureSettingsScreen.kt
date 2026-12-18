@@ -141,32 +141,6 @@ fun NotificationCaptureSettingsScreen() {
         }) {
             Text(if (notificationAccessEnabled) "Manage Android notification access" else "Enable Android notification access")
         }
-        Text("Allowed source apps", style = MaterialTheme.typography.titleMedium)
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(apps, key = { it.packageName }) { app ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(app.label, style = MaterialTheme.typography.bodyLarge)
-                        Text(app.packageName, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(
-                        checked = app.packageName in selected,
-                        onCheckedChange = { enabled ->
-                            selected = if (enabled) selected + app.packageName else selected - app.packageName
-                            preferences.edit()
-                                .putStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, selected)
-                                .apply()
-                        }
-                    )
-                }
-            }
-        }
         Text("Import an SMS manually", style = MaterialTheme.typography.titleMedium)
         Text(
             "Paste one M-Pesa or bank transaction message. It is parsed on this device and saved as a reviewable draft. No SMS inbox permission is requested and the pasted message is not stored."
@@ -221,6 +195,33 @@ fun NotificationCaptureSettingsScreen() {
             Text("Create transaction draft")
         }
         importStatus?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+        Text("Allowed source apps", style = MaterialTheme.typography.titleMedium)
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items(apps, key = { it.packageName }) { app ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(app.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = app.packageName in selected,
+                        onCheckedChange = { enabled ->
+                            selected = if (enabled) selected + app.packageName else selected - app.packageName
+                            preferences.edit()
+                                .putStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, selected)
+                                .apply()
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
