@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,10 +41,19 @@ private val appTabs = listOf(
 )
 
 @Composable
-fun StudentFinanceApp() {
+fun StudentFinanceApp(
+    sharedSmsText: String? = null,
+    sharedSmsImportId: Long = 0L
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+
+    LaunchedEffect(sharedSmsImportId) {
+        if (!sharedSmsText.isNullOrBlank()) {
+            navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -63,7 +73,7 @@ fun StudentFinanceApp() {
     ) { contentPadding ->
         NavHost(
             navController = navController,
-            startDestination = AppRoutes.DASHBOARD,
+            startDestination = if (sharedSmsText.isNullOrBlank()) AppRoutes.DASHBOARD else AppRoutes.SETTINGS,
             modifier = Modifier.padding(contentPadding)
         ) {
             composable(AppRoutes.DASHBOARD) {
@@ -82,7 +92,10 @@ fun StudentFinanceApp() {
                 )
             }
             composable(AppRoutes.SETTINGS) {
-                NotificationCaptureSettingsScreen()
+                NotificationCaptureSettingsScreen(
+                    initialSmsText = sharedSmsText,
+                    initialSmsImportId = sharedSmsImportId
+                )
             }
         }
     }
