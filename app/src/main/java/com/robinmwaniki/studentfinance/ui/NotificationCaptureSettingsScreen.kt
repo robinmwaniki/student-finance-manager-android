@@ -132,7 +132,7 @@ fun NotificationCaptureSettingsScreen(
             }
             Switch(
                 checked = captureEnabled,
-                enabled = captureEnabled || (selected.isNotEmpty() && notificationAccessEnabled),
+                enabled = canToggleNotificationCapture(captureEnabled, selected, notificationAccessEnabled),
                 onCheckedChange = { enabled ->
                     captureEnabled = enabled
                     preferences.edit()
@@ -255,3 +255,10 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
     val expected = ComponentName(context, FinanceNotificationListenerService::class.java)
     return NotificationCapturePolicy.hasListenerAccess(enabledListeners, expected.flattenToString())
 }
+
+
+internal fun canToggleNotificationCapture(
+    captureEnabled: Boolean,
+    selectedPackages: Set<String>,
+    notificationAccessEnabled: Boolean
+): Boolean = captureEnabled || (selectedPackages.isNotEmpty() && notificationAccessEnabled)
