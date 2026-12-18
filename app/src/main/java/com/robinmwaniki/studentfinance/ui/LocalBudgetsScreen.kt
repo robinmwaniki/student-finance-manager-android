@@ -39,7 +39,8 @@ import kotlinx.coroutines.launch
 fun LocalBudgetsScreen() {
     val context = LocalContext.current
     val database = remember(context) { StudentFinanceDatabase.getInstance(context) }
-    val budgets by database.localBudgetDao().observeAll().collectAsState(initial = emptyList())
+    val budgetDao = database.localBudgetDao()
+    val budgets by budgetDao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
     var category by remember { mutableStateOf("") }
@@ -93,17 +94,27 @@ fun LocalBudgetsScreen() {
                     val now = System.currentTimeMillis()
                     val existing = budgets.firstOrNull { it.budgetId == editingId }
                     scope.launch {
+                        val normalizedCategory = category.trim().replace(Regex("\\s+"), " ")
+                        val duplicate = budgetDao.hasDuplicateCategoryAndPeriod(
+                            category = normalizedCategory,
+                            period = period.name,
+                            excludingBudgetId = editingId.orEmpty()
+                        )
+                        if (duplicate) {
+                            error = "A ${period.name.lowercase()} budget for this category already exists."
+                            return@launch
+                        }
                         val budget = LocalBudgetEntity(
                             budgetId = editingId ?: UUID.randomUUID().toString(),
-                            category = category.trim(),
+                            category = normalizedCategory,
                             limitAmount = input.normalizedAmount(),
                             period = period.name,
                             createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
                             updatedAtEpochMillis = now
                         )
                         try {
-                            if (existing == null) database.localBudgetDao().insert(budget)
-                            else database.localBudgetDao().update(budget)
+                            if (existing == null) budgetDao.insert(budget)
+                            else budgetDao.update(budget)
                             category = ""
                             amount = ""
                             period = BudgetPeriod.MONTHLY
@@ -163,11 +174,12 @@ fun LocalBudgetsScreen() {
             text = { Text("Remove the ${budget.category} budget from this device?") },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch { database.localBudgetDao().delete(budget.budgetId) }
+                    scope.launch { budgetDao.delete(budget.budgetId) }
                     if (editingId == budget.budgetId) {
                         editingId = null
                         category = ""
                         amount = ""
+                        period = BudgetPeriod.MONTHLY
                     }
                     deleteTarget = null
                 }) { Text("Delete") }
