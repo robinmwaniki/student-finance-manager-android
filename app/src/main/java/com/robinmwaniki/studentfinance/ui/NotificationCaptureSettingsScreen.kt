@@ -204,6 +204,10 @@ fun NotificationCaptureSettingsScreen(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: SQLiteConstraintException) {
+                            // A duplicate is already safely represented by an existing draft;
+                            // consume the incoming share so it is not re-presented on navigation.
+                            smsText = ""
+                            onSharedSmsConsumed()
                             "This transaction was already imported."
                         } catch (_: Exception) {
                             "The draft could not be saved. Please try again."
