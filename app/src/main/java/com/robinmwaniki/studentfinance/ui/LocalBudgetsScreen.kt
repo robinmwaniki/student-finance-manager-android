@@ -97,15 +97,6 @@ fun LocalBudgetsScreen() {
                     scope.launch {
                         try {
                             val normalizedCategory = category.trim().replace(Regex("\\s+"), " ")
-                            val duplicate = budgetDao.hasDuplicateCategoryAndPeriod(
-                                category = normalizedCategory,
-                                period = period.name,
-                                excludingBudgetId = editingId.orEmpty()
-                            )
-                            if (duplicate) {
-                                error = "A ${period.name.lowercase()} budget for this category already exists."
-                                return@launch
-                            }
                             val budget = LocalBudgetEntity(
                                 budgetId = editingId ?: UUID.randomUUID().toString(),
                                 category = normalizedCategory,
@@ -115,10 +106,22 @@ fun LocalBudgetsScreen() {
                                 updatedAtEpochMillis = now
                             )
                             if (existing == null) {
-                                budgetDao.insert(budget)
-                            } else if (budgetDao.update(budget) != 1) {
-                                error = "This budget no longer exists. Refresh the list and try again."
-                                return@launch
+                                val inserted = budgetDao.insertIfCategoryPeriodAvailable(budget)
+                                if (!inserted) {
+                                    error = "A ${period.name.lowercase()} budget for this category already exists."
+                                    return@launch
+                                }
+                            } else {
+                                when (budgetDao.updateIfCategoryPeriodAvailable(budget)) {
+                                    -1 -> {
+                                        error = "A ${period.name.lowercase()} budget for this category already exists."
+                                        return@launch
+                                    }
+                                    0 -> {
+                                        error = "This budget no longer exists. Refresh the list and try again."
+                                        return@launch
+                                    }
+                                }
                             }
                             category = ""
                             amount = ""
