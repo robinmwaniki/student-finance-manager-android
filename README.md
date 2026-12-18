@@ -20,7 +20,7 @@ Not implemented yet:
 - Laravel API authentication and token lifecycle.
 - Authenticated read/write finance endpoints and server-backed dashboard, wallets, budgets, savings, debts and reports.
 - WorkManager-backed durable synchronization, server reconciliation and end-to-end conflict resolution.
-- Keystore-backed API token storage and production release validation.
+- Complete authenticated API integration, token lifecycle wiring and production release validation.
 
 The backend mobile-auth/API work is tracked in [Student Finance Manager issue #342](https://github.com/robinmwaniki/Student-finance-manager/issues/342). The overall delivery plan is [epic #316](https://github.com/robinmwaniki/Student-finance-manager/issues/316). Do not treat local drafts as server-posted transactions or claim that offline synchronization is available yet.
 
