@@ -48,8 +48,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return null
         return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
             ?.toString()
-            ?.takeIf { it.isNotBlank() }
-            ?.take(MAX_SHARED_TEXT_LENGTH)
+            ?.takeIf { it.isNotBlank() && it.length <= MAX_SHARED_TEXT_LENGTH }
     }
 
     companion object {

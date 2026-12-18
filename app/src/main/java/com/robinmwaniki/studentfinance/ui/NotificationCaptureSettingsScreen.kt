@@ -151,7 +151,15 @@ fun NotificationCaptureSettingsScreen(
         )
         OutlinedTextField(
             value = smsText,
-            onValueChange = { smsText = it; importStatus = null },
+            onValueChange = {
+                if (it.length <= NotificationTransactionParser.MAX_MESSAGE_LENGTH) {
+                    smsText = it
+                    importStatus = null
+                } else {
+                    smsText = ""
+                    importStatus = "Message is too long to import. Paste a message of 8,000 characters or fewer."
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Paste transaction SMS") },
             minLines = 3,
