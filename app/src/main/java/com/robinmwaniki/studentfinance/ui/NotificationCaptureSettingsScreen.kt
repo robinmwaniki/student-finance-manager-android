@@ -38,6 +38,7 @@ import com.robinmwaniki.studentfinance.capture.NotificationCapturePolicy
 import com.robinmwaniki.studentfinance.capture.NotificationTransactionParser
 import com.robinmwaniki.studentfinance.data.local.LocalTransactionEntity
 import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,6 +187,8 @@ fun NotificationCaptureSettingsScreen(
                             }
                             smsText = ""
                             "Draft saved. Review it before syncing or posting."
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (_: SQLiteConstraintException) {
                             "This transaction was already imported."
                         } catch (_: Exception) {
