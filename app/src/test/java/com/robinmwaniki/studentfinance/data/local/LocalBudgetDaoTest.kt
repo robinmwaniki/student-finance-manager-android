@@ -1,6 +1,7 @@
 package com.robinmwaniki.studentfinance.data.local
 
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
@@ -34,21 +35,38 @@ class LocalBudgetDaoTest {
 
     @Test
     fun savesAndObservesBudgetsInCategoryOrder() = runBlocking {
-        dao.save(budget("b", "Transport"))
-        dao.save(budget("a", "Food"))
+        dao.insert(budget("b", "Transport"))
+        dao.insert(budget("a", "Food"))
         assertEquals(listOf("Food", "Transport"), dao.observeAll().first().map { it.category })
     }
 
     @Test
-    fun replacesBudgetWithSameCategoryAndPeriodAndDeletesById() = runBlocking {
-        dao.save(budget("first", "Transport", "100.00"))
-        dao.save(budget("replacement", "Transport", "150.00"))
+    fun updatesExistingBudgetAndDeletesById() = runBlocking {
+        val original = budget("first", "Transport", "100.00")
+        dao.insert(original)
+        val updated = original.copy(limitAmount = "150.00", updatedAtEpochMillis = 200)
+        assertEquals(1, dao.update(updated))
         val stored = dao.observeAll().first()
         assertEquals(1, stored.size)
-        assertEquals("replacement", stored.single().budgetId)
+        assertEquals("first", stored.single().budgetId)
         assertEquals("150.00", stored.single().limitAmount)
-        assertEquals(1, dao.delete("replacement"))
+        assertEquals(1, dao.delete("first"))
         assertTrue(dao.observeAll().first().isEmpty())
+    }
+
+    @Test
+    fun duplicateCategoryAndPeriodIsRejectedWithoutReplacingExistingBudget() = runBlocking {
+        dao.insert(budget("first", "Transport", "100.00"))
+        try {
+            dao.insert(budget("second", "Transport", "150.00"))
+            throw AssertionError("Expected duplicate category and period to be rejected")
+        } catch (_: SQLiteConstraintException) {
+            // The unique index rejects duplicates without deleting the existing row.
+        }
+        val stored = dao.observeAll().first()
+        assertEquals(1, stored.size)
+        assertEquals("first", stored.single().budgetId)
+        assertEquals("100.00", stored.single().limitAmount)
     }
 
     private fun budget(id: String, category: String, amount: String = "100.00") =
