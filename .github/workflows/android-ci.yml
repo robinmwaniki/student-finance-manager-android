@@ -20,31 +20,50 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.13'
 
-      - name: Verify Android project
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify Android SDK prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          test -n "${ANDROID_HOME:-}"
+          test -d "$ANDROID_HOME/platforms/android-36"
+          test -d "$ANDROID_HOME/build-tools/36.0.0"
+          test -d "$ANDROID_HOME/platform-tools"
+          java -version
+          gradle --version
+          printf '\nAndroid SDK packages required by compileSdk 36 are present.\n'
+
+      - name: Build and run unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee android-ci-build.log
 
       - name: Verify Room schema is committed
         run: |
           git diff --exit-code -- app/schemas/
           test -z "$(git ls-files --others --exclude-standard -- app/schemas/)"
 
-      - name: Upload generated Room schema
+      - name: Upload Android CI diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: room-schema
-          path: app/schemas/
+          name: android-ci-diagnostics
+          path: |
+            android-ci-build.log
+            app/build/reports/tests/
+            app/build/reports/problems/
           if-no-files-found: warn
