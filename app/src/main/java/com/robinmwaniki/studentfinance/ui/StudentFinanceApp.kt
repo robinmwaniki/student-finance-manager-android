@@ -77,10 +77,7 @@ fun StudentFinanceApp(
             modifier = Modifier.padding(contentPadding)
         ) {
             composable(AppRoutes.DASHBOARD) {
-                FinanceSectionScreen(
-                    title = "Your finances",
-                    description = "Your income, spending and financial goals will appear here."
-                )
+                FinanceDashboardScreen()
             }
             composable(AppRoutes.TRANSACTIONS) {
                 LocalTransactionReviewScreen()
