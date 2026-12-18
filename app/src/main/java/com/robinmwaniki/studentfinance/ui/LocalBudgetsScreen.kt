@@ -105,8 +105,8 @@ fun LocalBudgetsScreen() {
                             if (existing == null) database.localBudgetDao().insert(budget)
                             else database.localBudgetDao().update(budget)
                             category = ""
-                        amount = ""
-                        period = BudgetPeriod.MONTHLY
+                            amount = ""
+                            period = BudgetPeriod.MONTHLY
                             editingId = null
                             error = null
                         } catch (_: android.database.sqlite.SQLiteConstraintException) {
