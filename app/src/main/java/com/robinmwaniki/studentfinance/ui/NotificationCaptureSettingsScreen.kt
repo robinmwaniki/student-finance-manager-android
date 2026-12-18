@@ -47,7 +47,10 @@ private data class LaunchableApp(val packageName: String, val label: String)
 
 /** Notification preferences and permission-free, user-initiated SMS text import. */
 @Composable
-fun NotificationCaptureSettingsScreen(initialSmsText: String? = null) {
+fun NotificationCaptureSettingsScreen(
+    initialSmsText: String? = null,
+    initialSmsImportId: Long = 0L
+) {
     val context = LocalContext.current
     val preferences = remember {
         context.getSharedPreferences(FinanceNotificationListenerService.PREFERENCES, 0)
@@ -93,7 +96,7 @@ fun NotificationCaptureSettingsScreen(initialSmsText: String? = null) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    var smsText by remember(initialSmsText) { mutableStateOf(initialSmsText.orEmpty()) }
+    var smsText by remember(initialSmsImportId) { mutableStateOf(initialSmsText.orEmpty()) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
