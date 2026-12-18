@@ -16,4 +16,12 @@ class NotificationCaptureTogglePolicyTest {
         assertFalse(canToggleNotificationCapture(false, setOf("com.example.bank"), false))
         assertTrue(canToggleNotificationCapture(false, setOf("com.example.bank"), true))
     }
+    @Test
+    fun removingLastAllowedAppPausesCaptureUntilExplicitlyReenabled() {
+        assertFalse(captureEnabledAfterAllowlistChange(true, emptySet()))
+        assertFalse(captureEnabledAfterAllowlistChange(false, emptySet()))
+        assertFalse(captureEnabledAfterAllowlistChange(false, setOf("com.example.bank")))
+        assertTrue(captureEnabledAfterAllowlistChange(true, setOf("com.example.bank")))
+    }
+
 }
