@@ -47,9 +47,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun extractSharedText(intent: Intent?): String? =
-        extractSharedTextPayload(intent)
+        SharedTextIntentParser.extract(intent)
+}
 
-    internal fun extractSharedTextPayload(intent: Intent?): String? {
+internal object SharedTextIntentParser {
+    private const val MAX_SHARED_TEXT_LENGTH = 8_000
+
+    fun extract(intent: Intent?): String? {
         if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return null
         return try {
             intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
@@ -59,9 +63,5 @@ class MainActivity : ComponentActivity() {
             // External SEND intents are untrusted; malformed extras must not crash startup.
             null
         }
-    }
-
-    companion object {
-        private const val MAX_SHARED_TEXT_LENGTH = 8_000
     }
 }
