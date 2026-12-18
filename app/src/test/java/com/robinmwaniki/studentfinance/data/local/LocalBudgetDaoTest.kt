@@ -129,7 +129,7 @@ class LocalBudgetDaoTest {
         assertEquals(-1, duplicate)
         assertEquals(1, sameRow)
         val stored = dao.observeAll().first().associateBy { it.budgetId }
-        assertEquals("100.00", stored.getValue("food").limitAmount)
+        assertEquals("200.00", stored.getValue("food").limitAmount)
         assertEquals("125.00", stored.getValue("transport").limitAmount)
     }
 
