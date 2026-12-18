@@ -21,6 +21,21 @@ class BudgetInputTest {
     }
 
     @Test
+    fun rejectsNonDecimalNotationAndUnsupportedSeparators() {
+        listOf("1e3", "+100", "1,000", "100.", ".50").forEach { amount ->
+            assertNotNull(BudgetInput("Food", amount, "MONTHLY").validationError())
+        }
+    }
+
+    @Test
+    fun rejectsAmountsBeyondSupportedWholeNumberRange() {
+        assertEquals(
+            "Budget amount is too large.",
+            BudgetInput("Food", "10000000000", "MONTHLY").validationError()
+        )
+    }
+
+    @Test
     fun rejectsBlankCategoryAndUnsupportedPeriod() {
         assertEquals(
             "Enter a budget category.",
