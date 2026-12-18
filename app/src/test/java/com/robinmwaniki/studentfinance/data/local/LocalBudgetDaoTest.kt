@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,6 +68,20 @@ class LocalBudgetDaoTest {
         assertEquals(1, stored.size)
         assertEquals("first", stored.single().budgetId)
         assertEquals("100.00", stored.single().limitAmount)
+    }
+
+    @Test
+    fun duplicateLookupIgnoresCaseAndSurroundingWhitespaceButAllowsEditingSameRow() = runBlocking {
+        dao.insert(budget("first", "Transport"))
+        assertTrue(
+            dao.hasDuplicateCategoryAndPeriod(" transport ", "MONTHLY", "another")
+        )
+        assertFalse(
+            dao.hasDuplicateCategoryAndPeriod("TRANSPORT", "MONTHLY", "first")
+        )
+        assertFalse(
+            dao.hasDuplicateCategoryAndPeriod("Transport", "WEEKLY", "another")
+        )
     }
 
     private fun budget(id: String, category: String, amount: String = "100.00") =
