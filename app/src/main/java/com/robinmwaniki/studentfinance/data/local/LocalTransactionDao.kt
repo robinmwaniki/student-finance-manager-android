@@ -52,6 +52,27 @@ interface LocalTransactionDao {
     suspend fun getRetryable(): List<LocalTransactionEntity>
 
     /**
+     * Recovers work claimed by a process that died before recording a result.
+     * Only local rows still marked SYNCING and without a server identity can
+     * be reset. The caller supplies a cutoff and current timestamp.
+     */
+    @Query(
+        """
+        UPDATE local_transactions
+        SET syncState = 'FAILED',
+            lastSyncError = 'Previous sync attempt was interrupted; safe to retry.',
+            updatedAtEpochMillis = :recoveredAtEpochMillis
+        WHERE syncState = 'SYNCING'
+          AND serverId IS NULL
+          AND updatedAtEpochMillis <= :staleBeforeEpochMillis
+        """
+    )
+    suspend fun recoverInterruptedSyncs(
+        staleBeforeEpochMillis: Long,
+        recoveredAtEpochMillis: Long
+    ): Int
+
+    /**
      * Atomically claims a retryable local draft. Only one worker can move a
      * PENDING/FAILED row into SYNCING; server-backed rows are never resubmitted.
      */
