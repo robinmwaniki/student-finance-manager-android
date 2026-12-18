@@ -39,8 +39,34 @@ jobs:
         with:
           gradle-version: '8.13'
 
+      - name: Record Android build environment
+        run: |
+          {
+            echo "Java:"
+            java -version
+            echo "Gradle:"
+            gradle --version
+            echo "Installed Android SDK packages:"
+            sdkmanager --list_installed
+          } 2>&1 | tee android-ci-environment.log
+
       - name: Verify Android project
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace --info :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee android-ci-build.log
+
+      - name: Upload Android CI diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-diagnostics
+          path: |
+            android-ci-environment.log
+            android-ci-build.log
+            app/build/reports/tests/
+            app/build/reports/problems/
+          if-no-files-found: warn
 
       - name: Verify Room schema is committed
         run: |
