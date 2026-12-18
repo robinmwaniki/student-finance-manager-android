@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -27,6 +28,23 @@ interface LocalBudgetDao {
         period: String,
         excludingBudgetId: String
     ): Boolean
+
+    /** Checks and inserts within one Room transaction. */
+    @Transaction
+    suspend fun insertIfCategoryPeriodAvailable(budget: LocalBudgetEntity): Boolean {
+        if (hasDuplicateCategoryAndPeriod(budget.category, budget.period, "")) return false
+        insert(budget)
+        return true
+    }
+
+    /** Returns -1 for a duplicate, 0 for a stale row, and 1 when updated. */
+    @Transaction
+    suspend fun updateIfCategoryPeriodAvailable(budget: LocalBudgetEntity): Int {
+        if (hasDuplicateCategoryAndPeriod(budget.category, budget.period, budget.budgetId)) {
+            return -1
+        }
+        return update(budget)
+    }
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(budget: LocalBudgetEntity)
