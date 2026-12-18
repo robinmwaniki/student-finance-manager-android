@@ -177,16 +177,7 @@ class LocalTransactionDaoTest {
 
         assertEquals(1, dao.markSyncing("stale", 100))
         assertEquals(1, dao.markSyncing("recent", 900))
-        assertEquals(
-            1,
-            dao.updateSyncResult(
-                localId = "server-backed",
-                state = SyncState.SYNCING.name,
-                serverId = null,
-                error = null,
-                updatedAtEpochMillis = 100
-            ).let { 0 } // A row cannot enter SYNCING through a server-result transition.
-        )
+        assertEquals(0, dao.markSyncing("server-backed", 100))
 
         assertEquals(1, dao.recoverInterruptedSyncs(staleBeforeEpochMillis = 500, recoveredAtEpochMillis = 1_000))
         val stale = dao.findByLocalId("stale")
