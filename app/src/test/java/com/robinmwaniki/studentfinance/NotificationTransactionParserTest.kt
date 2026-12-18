@@ -49,6 +49,14 @@ class NotificationTransactionParserTest {
         assertEquals("TRANSFER", withBalance?.type)
     }
 
+    @Test fun oversizedMessages_areRejectedBeforeParsing() {
+        val oversized = "You paid KSh 45.00 at shop " +
+            "x".repeat(NotificationTransactionParser.MAX_MESSAGE_LENGTH)
+
+        assertNull(NotificationTransactionParser.parse("app", oversized, 10L))
+        assertNull(NotificationTransactionParser.parseSms(oversized, 10L))
+    }
+
     @Test fun balanceOnlyAlert_isIgnored() {
         assertNull(NotificationTransactionParser.parse("com.example.bank", "Your available balance is KSh 3,000.00", 1_700_000_000_000))
     }
