@@ -1,6 +1,7 @@
 package com.robinmwaniki.studentfinance.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -15,12 +16,7 @@ class BudgetInputTest {
     @Test
     fun rejectsZeroNegativeMalformedAndExcessPrecision() {
         listOf("0", "-1.00", "abc", "10.999").forEach { amount ->
-            assertEquals(
-                "Invalid amount: $amount",
-                "Invalid amount: $amount".takeIf {
-                    BudgetInput("Food", amount, "MONTHLY").validationError() != null
-                }
-            )
+            assertNotNull(BudgetInput("Food", amount, "MONTHLY").validationError())
         }
     }
 
