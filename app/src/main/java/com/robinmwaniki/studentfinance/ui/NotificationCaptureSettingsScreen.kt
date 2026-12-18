@@ -99,6 +99,7 @@ fun NotificationCaptureSettingsScreen(
     }
     var smsText by remember(initialSmsImportId) { mutableStateOf(initialSmsText.orEmpty()) }
     var importStatus by remember { mutableStateOf<String?>(null) }
+    var isImportingSms by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -151,6 +152,7 @@ fun NotificationCaptureSettingsScreen(
         )
         OutlinedTextField(
             value = smsText,
+            enabled = !isImportingSms,
             onValueChange = {
                 if (it.length <= NotificationTransactionParser.MAX_MESSAGE_LENGTH) {
                     smsText = it
@@ -166,13 +168,15 @@ fun NotificationCaptureSettingsScreen(
             maxLines = 5
         )
         Button(
-            enabled = smsText.isNotBlank(),
+            enabled = smsText.isNotBlank() && !isImportingSms,
             onClick = {
                 val parsed = NotificationTransactionParser.parseSms(smsText, System.currentTimeMillis())
                 if (parsed == null) {
                     importStatus = "Not recognized. Balance alerts, reversals and unrelated messages are not imported."
                 } else {
+                    isImportingSms = true
                     scope.launch {
+                        try {
                         val now = System.currentTimeMillis()
                         val draft = LocalTransactionEntity(
                             localId = UUID.randomUUID().toString(),
@@ -202,11 +206,14 @@ fun NotificationCaptureSettingsScreen(
                         } catch (_: Exception) {
                             "The draft could not be saved. Please try again."
                         }
+                        } finally {
+                            isImportingSms = false
+                        }
                     }
                 }
             }
         ) {
-            Text("Create transaction draft")
+            Text(if (isImportingSms) "Saving..." else "Create transaction draft")
         }
         importStatus?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
