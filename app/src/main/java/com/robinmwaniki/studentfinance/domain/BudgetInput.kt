@@ -19,7 +19,7 @@ data class BudgetInput(
         val amount = rawAmount.toBigDecimalOrNull()
             ?: return "Enter a valid budget amount."
         if (amount <= BigDecimal.ZERO) return "Budget amount must be greater than zero."
-        val integerDigits = rawAmount.substringBefore('.').trimStart('0').length
+        val integerDigits = rawAmount.substringBefore('.').length
         if (integerDigits > 10 || amount.precision() > 12) return "Budget amount is too large."
         if (period !in setOf("WEEKLY", "MONTHLY")) return "Choose a valid budget period."
         return null
