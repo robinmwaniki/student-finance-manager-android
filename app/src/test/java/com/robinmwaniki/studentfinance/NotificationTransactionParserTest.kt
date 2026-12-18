@@ -104,4 +104,23 @@ class NotificationTransactionParserTest {
         assertNull(result?.transactionDateEpochMillis)
     }
 
+    @Test fun malformedThousandsSeparators_areRejectedInsteadOfPartiallyParsed() {
+        listOf(
+            "You paid KSh 1,23.00 at a shop",
+            "You paid KSh 12,34 at a shop",
+            "You paid KSh 1,,000.00 at a shop",
+            "You paid 1,23.00 KES at a shop",
+            "You paid 12,34 KES at a shop"
+        ).forEach { message ->
+            assertNull(message, NotificationTransactionParser.parse("app", message, 10L))
+        }
+    }
+
+    @Test fun validGroupedAndUngroupedAmounts_remainSupported() {
+        val grouped = NotificationTransactionParser.parse("app", "You paid KSh 1,234,567.89 at a shop", 10L)
+        val ungrouped = NotificationTransactionParser.parse("app", "You paid KES 1234567.89 at a shop", 10L)
+        assertEquals("1234567.89", grouped?.amount)
+        assertEquals("1234567.89", ungrouped?.amount)
+    }
+
 }
