@@ -234,9 +234,19 @@ fun NotificationCaptureSettingsScreen(
                     Switch(
                         checked = app.packageName in selected,
                         onCheckedChange = { enabled ->
-                            selected = if (enabled) selected + app.packageName else selected - app.packageName
+                            val updatedSelection = if (enabled) {
+                                selected + app.packageName
+                            } else {
+                                selected - app.packageName
+                            }
+                            selected = updatedSelection
+                            captureEnabled = captureEnabledAfterAllowlistChange(
+                                captureEnabled,
+                                updatedSelection
+                            )
                             preferences.edit()
-                                .putStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, selected)
+                                .putStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, updatedSelection)
+                                .putBoolean(FinanceNotificationListenerService.CAPTURE_ENABLED, captureEnabled)
                                 .apply()
                         }
                     )
@@ -262,3 +272,8 @@ internal fun canToggleNotificationCapture(
     selectedPackages: Set<String>,
     notificationAccessEnabled: Boolean
 ): Boolean = captureEnabled || (selectedPackages.isNotEmpty() && notificationAccessEnabled)
+
+internal fun captureEnabledAfterAllowlistChange(
+    captureEnabled: Boolean,
+    selectedPackages: Set<String>
+): Boolean = captureEnabled && selectedPackages.isNotEmpty()
