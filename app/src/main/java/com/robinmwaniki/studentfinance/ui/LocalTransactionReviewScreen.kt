@@ -54,6 +54,7 @@ fun LocalTransactionReviewScreen() {
     var selectedForEdit by remember { mutableStateOf<LocalTransactionEntity?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isSavingDraft by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -99,8 +100,11 @@ fun LocalTransactionReviewScreen() {
 
     if (showCreateDialog) {
         TransactionDraftDialog(
-            onDismiss = { showCreateDialog = false },
+            onDismiss = { if (!isSavingDraft) showCreateDialog = false },
+            isSaving = isSavingDraft,
             onSave = { type, amount, description ->
+                if (isSavingDraft) return@TransactionDraftDialog
+                isSavingDraft = true
                 val now = System.currentTimeMillis()
                 val draft = LocalTransactionEntity(
                     localId = UUID.randomUUID().toString(),
@@ -115,20 +119,24 @@ fun LocalTransactionReviewScreen() {
                     syncState = SyncState.PENDING.name
                 )
                 scope.launch {
-                    val saved = try {
-                        withContext(Dispatchers.IO) { dao.insert(draft) }
-                        true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        false
+                    try {
+                        val saved = try {
+                            withContext(Dispatchers.IO) { dao.insert(draft) }
+                            true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            false
+                        }
+                        statusMessage = if (saved) {
+                            "Draft saved on this device. It has not been posted or synchronized."
+                        } else {
+                            "Could not save this draft. Please try again."
+                        }
+                        if (saved) showCreateDialog = false
+                    } finally {
+                        isSavingDraft = false
                     }
-                    statusMessage = if (saved) {
-                        "Draft saved on this device. It has not been posted or synchronized."
-                    } else {
-                        "Could not save this draft. Please try again."
-                    }
-                    if (saved) showCreateDialog = false
                 }
             }
         )
@@ -137,31 +145,38 @@ fun LocalTransactionReviewScreen() {
     selectedForEdit?.let { draft ->
         TransactionDraftDialog(
             initialDraft = draft,
-            onDismiss = { selectedForEdit = null },
+            onDismiss = { if (!isSavingDraft) selectedForEdit = null },
+            isSaving = isSavingDraft,
             onSave = { type, amount, description ->
+                if (isSavingDraft) return@TransactionDraftDialog
+                isSavingDraft = true
                 scope.launch {
-                    val updated = try {
-                        withContext(Dispatchers.IO) {
-                            dao.updateEditableDraft(
-                                localId = draft.localId,
-                                type = type,
-                                amount = amount,
-                                description = description,
-                                updatedAtEpochMillis = System.currentTimeMillis()
-                            )
+                    try {
+                        val updated = try {
+                            withContext(Dispatchers.IO) {
+                                dao.updateEditableDraft(
+                                    localId = draft.localId,
+                                    type = type,
+                                    amount = amount,
+                                    description = description,
+                                    updatedAtEpochMillis = System.currentTimeMillis()
+                                )
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            statusMessage = "Could not update this draft because local storage is unavailable. Please try again."
+                            return@launch
                         }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        statusMessage = "Could not update this draft because local storage is unavailable. Please try again."
-                        return@launch
+                        statusMessage = if (updated == 1) {
+                            "Draft updated on this device. Its original review and idempotency identity were preserved."
+                        } else {
+                            "This draft can no longer be edited. Refresh the list and review its current status."
+                        }
+                        if (updated == 1) selectedForEdit = null
+                    } finally {
+                        isSavingDraft = false
                     }
-                    statusMessage = if (updated == 1) {
-                        "Draft updated on this device. Its original review and idempotency identity were preserved."
-                    } else {
-                        "This draft can no longer be edited. Refresh the list and review its current status."
-                    }
-                    if (updated == 1) selectedForEdit = null
                 }
             }
         )
@@ -209,6 +224,7 @@ fun LocalTransactionReviewScreen() {
 private fun TransactionDraftDialog(
     initialDraft: LocalTransactionEntity? = null,
     onDismiss: () -> Unit,
+    isSaving: Boolean = false,
     onSave: (type: String, amount: String, description: String) -> Unit
 ) {
     var type by remember(initialDraft?.localId) { mutableStateOf(initialDraft?.type ?: "EXPENSE") }
@@ -217,7 +233,7 @@ private fun TransactionDraftDialog(
     var validationMessage by remember(initialDraft?.localId) { mutableStateOf<String?>(null) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSaving) onDismiss() },
         title = { Text(if (initialDraft == null) "New transaction draft" else "Edit transaction draft") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -263,7 +279,7 @@ private fun TransactionDraftDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(enabled = !isSaving, onClick = {
                 val normalizedAmount = TransactionDraftInput.normalizeAmount(amountInput)
                 when {
                     normalizedAmount == null -> validationMessage = "Enter an amount greater than zero with up to two decimal places."
@@ -271,11 +287,11 @@ private fun TransactionDraftDialog(
                     else -> onSave(type, normalizedAmount, description.trim())
                 }
             }) {
-                Text(if (initialDraft == null) "Save draft" else "Save changes")
+                Text(if (isSaving) "Saving..." else if (initialDraft == null) "Save draft" else "Save changes")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !isSaving) { Text("Cancel") }
         }
     )
 }
