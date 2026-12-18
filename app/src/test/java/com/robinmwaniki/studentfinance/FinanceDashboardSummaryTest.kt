@@ -54,7 +54,7 @@ class FinanceDashboardSummaryTest {
 
     private fun transaction(type: String, amount: String, currency: String = "KES") =
         LocalTransactionEntity(
-            localId = "$" + "{type}-" + "$" + "{amount}-" + "$" + "{currency}",
+            localId = type + "-" + amount + "-" + currency,
             type = type,
             amount = amount,
             currencyCode = currency,
@@ -62,6 +62,6 @@ class FinanceDashboardSummaryTest {
             occurredAtEpochMillis = 1L,
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L,
-            idempotencyKey = "$" + "{type}-" + "$" + "{amount}-" + "$" + "{currency}"
+            idempotencyKey = type + "-" + amount + "-" + currency
         )
 }
