@@ -54,14 +54,14 @@ fun FinanceDashboardScreen() {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Local balance", style = MaterialTheme.typography.titleMedium)
+                    Text("Local net total", style = MaterialTheme.typography.titleMedium)
                     Text(
                         formatKes(summary.balance),
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        "Calculated from ${summary.transactionCount} KES income and expense records",
+                        "Net of ${summary.transactionCount} local KES income and expense records, including drafts and records awaiting sync",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -90,7 +90,7 @@ fun FinanceDashboardScreen() {
         }
         item {
             Text(
-                "This is not your server account balance. Records in other currencies are excluded from KES totals. Server-backed dashboard data will be added with authenticated API integration.",
+                "This is an on-device estimate, not your bank or server account balance. It includes local records regardless of sync state; records in other currencies are excluded from KES totals. Server-backed totals require authenticated API integration.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
