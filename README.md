@@ -10,6 +10,8 @@ Implemented on the `develop` branch:
 
 - Compose navigation for Home, Transactions, Budgets and Settings.
 - Room-backed local transaction drafts with decimal-string amounts, unique local idempotency keys and explicit sync states.
+- A DAO recovery primitive that returns stale, interrupted `SYNCING` drafts to a retryable failure state; no background sync worker invokes it yet.
+- An `AuthTokenStore` boundary backed by Android Keystore AES-256-GCM encryption for access-token storage; login, refresh and logout API flows are not wired yet.
 - Manual income/expense draft creation, editing and deletion safeguards.
 - Opt-in `NotificationListenerService` capture with an explicit source-app allowlist, local parsing and reviewable drafts.
 - Permission-free SMS paste and Android share-sheet import. Shared text is held in UI memory, capped at 8,000 characters and cleared after a successful draft save.
@@ -17,10 +19,10 @@ Implemented on the `develop` branch:
 
 Not implemented yet:
 
-- Laravel API authentication and token lifecycle.
+- Laravel API login, session/refresh lifecycle and authenticated client integration (secure local token storage is implemented, but no API flow consumes it yet).
 - Authenticated read/write finance endpoints and server-backed dashboard, wallets, budgets, savings, debts and reports.
 - WorkManager-backed durable synchronization, server reconciliation and end-to-end conflict resolution.
-- Complete authenticated API integration, token lifecycle wiring and production release validation.
+- WorkManager scheduling, backend idempotency/reconciliation and production release validation.
 
 The backend mobile-auth/API work is tracked in [Student Finance Manager issue #342](https://github.com/robinmwaniki/Student-finance-manager/issues/342). The overall delivery plan is [epic #316](https://github.com/robinmwaniki/Student-finance-manager/issues/316). Do not treat local drafts as server-posted transactions or claim that offline synchronization is available yet.
 
