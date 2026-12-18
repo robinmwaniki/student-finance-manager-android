@@ -41,12 +41,15 @@ private val appTabs = listOf(
 )
 
 @Composable
-fun StudentFinanceApp(sharedSmsText: String? = null) {
+fun StudentFinanceApp(
+    sharedSmsText: String? = null,
+    sharedSmsImportId: Long = 0L
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
-    LaunchedEffect(sharedSmsText) {
+    LaunchedEffect(sharedSmsImportId) {
         if (!sharedSmsText.isNullOrBlank()) {
             navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
         }
@@ -89,7 +92,10 @@ fun StudentFinanceApp(sharedSmsText: String? = null) {
                 )
             }
             composable(AppRoutes.SETTINGS) {
-                NotificationCaptureSettingsScreen(initialSmsText = sharedSmsText)
+                NotificationCaptureSettingsScreen(
+                    initialSmsText = sharedSmsText,
+                    initialSmsImportId = sharedSmsImportId
+                )
             }
         }
     }
