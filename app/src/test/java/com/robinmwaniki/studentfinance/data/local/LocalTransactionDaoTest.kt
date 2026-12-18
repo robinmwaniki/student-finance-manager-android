@@ -67,6 +67,7 @@ class LocalTransactionDaoTest {
     @Test
     fun syncResultPersistsServerIdentityAndClearsPreviousError() = runBlocking {
         dao.insert(transaction("local-1", "key-1").copy(lastSyncError = "Temporary network error"))
+        assertEquals(1, dao.markSyncing("local-1", 150))
         val updatedRows = dao.updateSyncResult(
             localId = "local-1",
             state = SyncState.SYNCED.name,
@@ -81,6 +82,46 @@ class LocalTransactionDaoTest {
         assertEquals("server-42", updated?.serverId)
         assertNull(updated?.lastSyncError)
         assertEquals(200L, updated?.updatedAtEpochMillis)
+    }
+
+
+    @Test
+    fun syncResultCannotSkipClaimOrCreateServerBackedSuccessWithoutServerId() = runBlocking {
+        dao.insert(transaction("local-1", "key-1"))
+
+        assertEquals(
+            0,
+            dao.updateSyncResult(
+                localId = "local-1",
+                state = SyncState.SYNCED.name,
+                serverId = "server-1",
+                error = null,
+                updatedAtEpochMillis = 200
+            )
+        )
+        assertEquals(
+            0,
+            dao.updateSyncResult(
+                localId = "local-1",
+                state = SyncState.SYNCED.name,
+                serverId = null,
+                error = null,
+                updatedAtEpochMillis = 200
+            )
+        )
+        assertEquals(SyncState.PENDING.name, dao.findByLocalId("local-1")?.syncState)
+    }
+
+    @Test
+    fun onlyOneWorkerCanClaimPendingDraftAndFailedRowsCanBeRetried() = runBlocking {
+        dao.insert(transaction("pending", "pending-key"))
+        dao.insert(transaction("failed", "failed-key", SyncState.FAILED))
+
+        assertEquals(1, dao.markSyncing("pending", 200))
+        assertEquals(0, dao.markSyncing("pending", 201))
+        assertEquals(1, dao.markSyncing("failed", 202))
+        assertEquals(SyncState.SYNCING.name, dao.findByLocalId("pending")?.syncState)
+        assertEquals(SyncState.SYNCING.name, dao.findByLocalId("failed")?.syncState)
     }
 
     @Test

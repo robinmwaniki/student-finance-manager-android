@@ -51,12 +51,37 @@ interface LocalTransactionDao {
     )
     suspend fun getRetryable(): List<LocalTransactionEntity>
 
+    /**
+     * Atomically claims a retryable local draft. Only one worker can move a
+     * PENDING/FAILED row into SYNCING; server-backed rows are never resubmitted.
+     */
+    @Query(
+        """
+        UPDATE local_transactions
+        SET syncState = 'SYNCING', lastSyncError = NULL,
+            updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE localId = :localId
+          AND serverId IS NULL
+          AND syncState IN ('PENDING', 'FAILED')
+        """
+    )
+    suspend fun markSyncing(localId: String, updatedAtEpochMillis: Long): Int
+
+    /**
+     * A server result may only complete a claimed SYNCING row. Successful
+     * responses must include the server identity; failures/conflicts must not.
+     */
     @Query(
         """
         UPDATE local_transactions
         SET syncState = :state, serverId = :serverId, lastSyncError = :error,
             updatedAtEpochMillis = :updatedAtEpochMillis
         WHERE localId = :localId
+          AND syncState = 'SYNCING'
+          AND (
+              (:state = 'SYNCED' AND :serverId IS NOT NULL)
+              OR (:state IN ('FAILED', 'CONFLICT') AND :serverId IS NULL)
+          )
         """
     )
     suspend fun updateSyncResult(
