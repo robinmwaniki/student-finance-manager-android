@@ -50,7 +50,8 @@ private data class LaunchableApp(val packageName: String, val label: String)
 @Composable
 fun NotificationCaptureSettingsScreen(
     initialSmsText: String? = null,
-    initialSmsImportId: Long = 0L
+    initialSmsImportId: Long = 0L,
+    onSharedSmsConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val preferences = remember {
@@ -198,6 +199,7 @@ fun NotificationCaptureSettingsScreen(
                                 StudentFinanceDatabase.getInstance(context).localTransactionDao().insert(draft)
                             }
                             smsText = ""
+                            onSharedSmsConsumed()
                             "Draft saved. Review it before syncing or posting."
                         } catch (cancelled: CancellationException) {
                             throw cancelled
