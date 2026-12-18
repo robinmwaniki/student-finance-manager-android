@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [34])
 class LocalTransactionDaoTest {
     private lateinit var database: StudentFinanceDatabase
     private lateinit var dao: LocalTransactionDao
