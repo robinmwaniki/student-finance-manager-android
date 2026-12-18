@@ -33,14 +33,18 @@ class AndroidKeystoreTokenStore(context: Context) : AuthTokenStore {
             val iv = payload.copyOfRange(0, GCM_IV_LENGTH_BYTES)
             val ciphertext = payload.copyOfRange(GCM_IV_LENGTH_BYTES, payload.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getExistingKey(),
+                GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
+            )
             cipher.doFinal(ciphertext).toString(Charsets.UTF_8).also(::validateToken)
         } catch (_: GeneralSecurityException) {
-            // A missing/invalidated Keystore key or modified ciphertext must fail closed.
-            clearStoredCiphertext()
+            // Missing/invalidated keys or modified ciphertext must fail closed.
+            clearStoredCiphertextAndKey()
             null
         } catch (_: IllegalArgumentException) {
-            clearStoredCiphertext()
+            clearStoredCiphertextAndKey()
             null
         }
     }
@@ -57,13 +61,21 @@ class AndroidKeystoreTokenStore(context: Context) : AuthTokenStore {
     }
 
     override fun clear() = synchronized(lock) {
-        clearStoredCiphertext()
+        clearStoredCiphertextAndKey()
     }
 
-    private fun clearStoredCiphertext() {
+    private fun clearStoredCiphertextAndKey() {
         val persisted = preferences.edit().remove(CIPHERTEXT_KEY).commit()
         check(persisted) { "Unable to clear authentication token from storage" }
+
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
     }
+
+    private fun getExistingKey(): SecretKey =
+        (KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            .getKey(KEY_ALIAS, null) as? SecretKey)
+            ?: throw GeneralSecurityException("Authentication encryption key is unavailable.")
 
     private fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
