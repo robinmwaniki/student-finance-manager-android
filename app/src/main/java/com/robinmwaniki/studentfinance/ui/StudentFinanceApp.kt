@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,12 @@ fun StudentFinanceApp(sharedSmsText: String? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+
+    LaunchedEffect(sharedSmsText) {
+        if (!sharedSmsText.isNullOrBlank()) {
+            navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
+        }
+    }
 
     Scaffold(
         bottomBar = {
