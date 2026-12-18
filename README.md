@@ -1,32 +1,64 @@
 # Student Finance Manager — Android
 
-Native Android application for Student Finance Manager, built with Kotlin and Jetpack Compose.
+Native Android companion for Student Finance Manager, built with Kotlin and Jetpack Compose. The Laravel application remains the source of truth for accounts, financial rules and posted ledger records.
 
-This application will use the existing Laravel Student Finance Manager backend as its single source of truth. The Android client is being developed offline-first with Room persistence and a durable WorkManager synchronization queue.
+## Current implementation status
 
-## Development status
+The repository has a working Android foundation, but it is **not yet a complete or backend-connected finance client**.
 
-Initial repository setup. The implementation is tracked in the [backend epic](https://github.com/robinmwaniki/Student-finance-manager/issues/316).
+Implemented on the `develop` branch:
 
-## Planned architecture
+- Compose navigation for Home, Transactions, Budgets and Settings.
+- Room-backed local transaction drafts with decimal-string amounts, unique local idempotency keys and explicit sync states.
+- Manual income/expense draft creation, editing and deletion safeguards.
+- Opt-in `NotificationListenerService` capture with an explicit source-app allowlist, local parsing and reviewable drafts.
+- Permission-free SMS paste and Android share-sheet import. Shared text is held in UI memory, capped at 8,000 characters and cleared after a successful draft save.
+- Parser coverage for supported KES income, expense, person-to-person transfer, receipt, counterparty and transaction-date formats.
+
+Not implemented yet:
+
+- Laravel API authentication and token lifecycle.
+- Authenticated read/write finance endpoints and server-backed dashboard, wallets, budgets, savings, debts and reports.
+- WorkManager-backed durable synchronization, server reconciliation and end-to-end conflict resolution.
+- Keystore-backed API token storage and production release validation.
+
+The backend mobile-auth/API work is tracked in [Student Finance Manager issue #342](https://github.com/robinmwaniki/Student-finance-manager/issues/342). The overall delivery plan is [epic #316](https://github.com/robinmwaniki/Student-finance-manager/issues/316). Do not treat local drafts as server-posted transactions or claim that offline synchronization is available yet.
+
+## Architecture and data boundaries
 
 - Kotlin and Jetpack Compose for the native UI.
-- Retrofit/OkHttp for the versioned authenticated HTTPS API.
-- Room for local persistence and offline drafts.
-- WorkManager for durable synchronization and retry handling.
-- Android Keystore-backed token protection.
+- Room for device-local drafts.
+- The Laravel backend remains authoritative; Android must not duplicate financial calculations or become a second ledger.
+- Future authenticated networking is expected to use the versioned HTTPS API. Its contract and authentication flow must be implemented and tested on the backend before wiring production client calls.
+- Future durable synchronization must use idempotency keys, explicit retry/reconciliation behavior and visible conflicts. Never silently overwrite server records.
 
-Financial rules and authoritative ledger records remain on the Laravel backend. Imported SMS or notification data must be reviewed and explicitly confirmed before it can create a transaction. See [notification capture privacy, setup and limitations](docs/NOTIFICATION_CAPTURE.md).
+Raw SMS bodies and raw notification text must never be uploaded, logged or persisted. Imported content is parsed locally and remains a draft until the user explicitly reviews it. See [notification capture privacy, setup and limitations](docs/NOTIFICATION_CAPTURE.md) and [SMS import fallback](docs/SMS_IMPORT_FALLBACK.md).
 
-## Requirements
+## Build and test
 
-- Android Studio with a compatible Android SDK.
-- JDK 17 or the JDK version required by the Gradle wrapper.
+Requirements:
 
-The exact API contract and authentication flow will be finalized against the backend before authenticated features are connected.
+- JDK 17
+- Android SDK compatible with the project's compile SDK (36)
+- Gradle 8.13
 
-## Notification capture privacy controls
+Run the same verification tasks used by CI:
 
-Notification capture is off by default. The user must both grant Android notification access and enable capture in the app. Only packages individually selected in the source-app allowlist are processed. The in-app switch pauses capture immediately without requiring the user to revoke Android's system permission; turning it off prevents new notification content from being parsed or stored. Parsed transactions remain local drafts and are never posted automatically.
+```bash
+gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+```
 
-Raw notification text is read transiently for parsing and is not written to Room, logs, or network requests. Review Google Play's notification access disclosure and data-safety requirements before distribution.
+CI also verifies that the generated Room schema is committed:
+
+```bash
+git diff --exit-code -- app/schemas/
+```
+
+## Privacy and release gates
+
+- Notification capture is off by default and requires both Android notification access and explicit in-app opt-in.
+- Only individually selected source apps are processed.
+- The service rechecks capture preferences before saving a draft; revoking access or disabling capture must stop further capture.
+- The app does not request `READ_SMS` or `RECEIVE_SMS`. SMS import is user-initiated paste/share only; historical inbox scanning and background SMS reception are not implemented.
+- Complete Android device validation and Google Play notification-access disclosure/policy review before public distribution. The current capture implementation is not a claim of Play approval.
+- Keep Android and web functionality operational independently while the shared backend API is developed.
