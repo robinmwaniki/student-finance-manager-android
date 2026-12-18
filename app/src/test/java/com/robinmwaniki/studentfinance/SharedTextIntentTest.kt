@@ -17,7 +17,7 @@ class SharedTextIntentTest {
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, "KES 250 sent to merchant")
 
-        assertEquals("KES 250 sent to merchant", MainActivity().extractSharedTextPayload(intent))
+        assertEquals("KES 250 sent to merchant", SharedTextIntentParser.extract(intent))
     }
 
     @Test
@@ -29,8 +29,8 @@ class SharedTextIntentTest {
             .setType("text/html")
             .putExtra(Intent.EXTRA_TEXT, "message")
 
-        assertNull(MainActivity().extractSharedTextPayload(unsupportedAction))
-        assertNull(MainActivity().extractSharedTextPayload(unsupportedMime))
+        assertNull(SharedTextIntentParser.extract(unsupportedAction))
+        assertNull(SharedTextIntentParser.extract(unsupportedMime))
     }
 
     @Test
@@ -39,8 +39,8 @@ class SharedTextIntentTest {
         val oversized = Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, "x".repeat(8_001))
 
-        assertNull(MainActivity().extractSharedTextPayload(blank))
-        assertNull(MainActivity().extractSharedTextPayload(oversized))
+        assertNull(SharedTextIntentParser.extract(blank))
+        assertNull(SharedTextIntentParser.extract(oversized))
     }
 
     @Test
@@ -49,6 +49,6 @@ class SharedTextIntentTest {
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, 42)
 
-        assertNull(MainActivity().extractSharedTextPayload(malformed))
+        assertNull(SharedTextIntentParser.extract(malformed))
     }
 }
