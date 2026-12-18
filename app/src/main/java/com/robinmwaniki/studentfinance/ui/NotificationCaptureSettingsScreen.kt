@@ -132,7 +132,7 @@ fun NotificationCaptureSettingsScreen(
             }
             Switch(
                 checked = captureEnabled,
-                enabled = selected.isNotEmpty() && (captureEnabled || notificationAccessEnabled),
+                enabled = captureEnabled || (selected.isNotEmpty() && notificationAccessEnabled),
                 onCheckedChange = { enabled ->
                     captureEnabled = enabled
                     preferences.edit()
