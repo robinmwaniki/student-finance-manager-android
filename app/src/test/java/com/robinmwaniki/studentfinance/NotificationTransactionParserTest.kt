@@ -73,12 +73,12 @@ class NotificationTransactionParserTest {
         assertEquals(notification?.idempotencyKey, sms?.idempotencyKey)
     }
 
-    @Test fun smsWithoutReceiptUsesStableTimestampAndManualSource() {
+    @Test fun smsWithoutReceiptUsesStableContentKeyAcrossRetryTimes() {
         val first = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 10L)
-        val retry = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 10L)
-        val otherTime = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 20L)
+        val retry = NotificationTransactionParser.parseSms("You paid KSh 45.00 at shop", 20L)
+        val differentMessage = NotificationTransactionParser.parseSms("You paid KSh 46.00 at shop", 20L)
         assertEquals(first?.idempotencyKey, retry?.idempotencyKey)
-        assertNotEquals(first?.idempotencyKey, otherTime?.idempotencyKey)
+        assertNotEquals(first?.idempotencyKey, differentMessage?.idempotencyKey)
     }
 
     @Test fun mpesaMessage_parsesCounterpartyAndTransactionDateInNairobiTime() {

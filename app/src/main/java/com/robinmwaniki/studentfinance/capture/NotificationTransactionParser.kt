@@ -73,7 +73,13 @@ object NotificationTransactionParser {
         val transactionDate = parseTransactionDate(normalized)
         // Receipt keys omit the capture source so SMS and notification imports deduplicate.
         val keyMaterial = receipt?.let { "receipt:$it" }
-            ?: "$packageName:${amount.stripTrailingZeros().toPlainString()}:$type:$postedAtEpochMillis"
+            ?: if (packageName == "manual-sms-import") {
+                // A repeated manual import of the same message should remain a duplicate
+                // even when the user retries it later. Persist only the digest, never text.
+                "manual:$normalized"
+            } else {
+                "$packageName:${amount.stripTrailingZeros().toPlainString()}:$type:$postedAtEpochMillis"
+            }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(keyMaterial.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
