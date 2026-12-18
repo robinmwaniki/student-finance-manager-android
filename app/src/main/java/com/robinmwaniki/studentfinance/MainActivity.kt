@@ -12,23 +12,34 @@ import com.robinmwaniki.studentfinance.ui.theme.StudentFinanceTheme
 
 class MainActivity : ComponentActivity() {
     private var sharedSmsText by mutableStateOf<String?>(null)
+    private var sharedSmsImportId by mutableStateOf(0L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedSmsText = extractSharedText(intent)
+        acceptSharedIntent(intent)
         renderContent()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        sharedSmsText = extractSharedText(intent)
+        acceptSharedIntent(intent)
+    }
+
+    private fun acceptSharedIntent(intent: Intent?) {
+        val text = extractSharedText(intent) ?: return
+        sharedSmsText = text
+        // A new event ID ensures even identical consecutive shares refresh the import field.
+        sharedSmsImportId += 1L
     }
 
     private fun renderContent() {
         setContent {
             StudentFinanceTheme {
-                StudentFinanceApp(sharedSmsText = sharedSmsText)
+                StudentFinanceApp(
+                    sharedSmsText = sharedSmsText,
+                    sharedSmsImportId = sharedSmsImportId
+                )
             }
         }
     }
