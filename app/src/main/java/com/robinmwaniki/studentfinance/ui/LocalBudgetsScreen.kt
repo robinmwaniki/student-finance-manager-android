@@ -33,6 +33,7 @@ import com.robinmwaniki.studentfinance.data.local.LocalBudgetEntity
 import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
 import com.robinmwaniki.studentfinance.domain.BudgetInput
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -94,34 +95,42 @@ fun LocalBudgetsScreen() {
                     val now = System.currentTimeMillis()
                     val existing = budgets.firstOrNull { it.budgetId == editingId }
                     scope.launch {
-                        val normalizedCategory = category.trim().replace(Regex("\\s+"), " ")
-                        val duplicate = budgetDao.hasDuplicateCategoryAndPeriod(
-                            category = normalizedCategory,
-                            period = period.name,
-                            excludingBudgetId = editingId.orEmpty()
-                        )
-                        if (duplicate) {
-                            error = "A ${period.name.lowercase()} budget for this category already exists."
-                            return@launch
-                        }
-                        val budget = LocalBudgetEntity(
-                            budgetId = editingId ?: UUID.randomUUID().toString(),
-                            category = normalizedCategory,
-                            limitAmount = input.normalizedAmount(),
-                            period = period.name,
-                            createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
-                            updatedAtEpochMillis = now
-                        )
                         try {
-                            if (existing == null) budgetDao.insert(budget)
-                            else budgetDao.update(budget)
+                            val normalizedCategory = category.trim().replace(Regex("\\s+"), " ")
+                            val duplicate = budgetDao.hasDuplicateCategoryAndPeriod(
+                                category = normalizedCategory,
+                                period = period.name,
+                                excludingBudgetId = editingId.orEmpty()
+                            )
+                            if (duplicate) {
+                                error = "A ${period.name.lowercase()} budget for this category already exists."
+                                return@launch
+                            }
+                            val budget = LocalBudgetEntity(
+                                budgetId = editingId ?: UUID.randomUUID().toString(),
+                                category = normalizedCategory,
+                                limitAmount = input.normalizedAmount(),
+                                period = period.name,
+                                createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
+                                updatedAtEpochMillis = now
+                            )
+                            if (existing == null) {
+                                budgetDao.insert(budget)
+                            } else if (budgetDao.update(budget) != 1) {
+                                error = "This budget no longer exists. Refresh the list and try again."
+                                return@launch
+                            }
                             category = ""
                             amount = ""
                             period = BudgetPeriod.MONTHLY
                             editingId = null
                             error = null
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (_: android.database.sqlite.SQLiteConstraintException) {
                             error = "A ${period.name.lowercase()} budget for this category already exists."
+                        } catch (_: Exception) {
+                            error = "Could not save this budget because local storage is unavailable. Please try again."
                         }
                     }
                 }
@@ -174,14 +183,28 @@ fun LocalBudgetsScreen() {
             text = { Text("Remove the ${budget.category} budget from this device?") },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch { budgetDao.delete(budget.budgetId) }
-                    if (editingId == budget.budgetId) {
-                        editingId = null
-                        category = ""
-                        amount = ""
-                        period = BudgetPeriod.MONTHLY
+                    scope.launch {
+                        try {
+                            val deleted = budgetDao.delete(budget.budgetId)
+                            if (deleted == 1) {
+                                if (editingId == budget.budgetId) {
+                                    editingId = null
+                                    category = ""
+                                    amount = ""
+                                    period = BudgetPeriod.MONTHLY
+                                }
+                                deleteTarget = null
+                                error = null
+                            } else {
+                                error = "This budget no longer exists. Refresh the list."
+                                deleteTarget = null
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            error = "Could not delete this budget because local storage is unavailable. Please try again."
+                        }
                     }
-                    deleteTarget = null
                 }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
