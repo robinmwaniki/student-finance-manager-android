@@ -33,10 +33,10 @@ data class LocalTransactionEntity(
     val lastSyncError: String? = null
 )
 
-enum class SyncState {
-    PENDING,
-    SYNCING,
-    SYNCED,
-    CONFLICT,
-    FAILED
+enum class SyncState(val canBeDiscarded: Boolean) {
+    PENDING(true),
+    SYNCING(false),
+    SYNCED(false),
+    CONFLICT(true),
+    FAILED(true)
 }

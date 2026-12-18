@@ -305,7 +305,10 @@ private fun TransactionDraftCard(
             if (canEdit) {
                 OutlinedButton(onClick = onEdit) { Text("Edit draft") }
             }
-            if (draft.syncState != SyncState.SYNCED.name) {
+            val canDiscard = SyncState.entries
+                .firstOrNull { it.name == draft.syncState }
+                ?.canBeDiscarded == true
+            if (canDiscard) {
                 OutlinedButton(onClick = onDiscard) {
                     Text("Discard draft")
                 }
