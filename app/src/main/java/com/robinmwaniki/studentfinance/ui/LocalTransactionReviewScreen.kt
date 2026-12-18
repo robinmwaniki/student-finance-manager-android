@@ -50,6 +50,7 @@ fun LocalTransactionReviewScreen() {
     val drafts by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var selectedForDiscard by remember { mutableStateOf<LocalTransactionEntity?>(null) }
+    var selectedForEdit by remember { mutableStateOf<LocalTransactionEntity?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
@@ -77,7 +78,11 @@ fun LocalTransactionReviewScreen() {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(drafts, key = { it.localId }) { draft ->
-                        TransactionDraftCard(draft = draft, onDiscard = { selectedForDiscard = draft })
+                        TransactionDraftCard(
+                            draft = draft,
+                            onEdit = { selectedForEdit = draft },
+                            onDiscard = { selectedForDiscard = draft }
+                        )
                     }
                 }
             }
@@ -92,13 +97,12 @@ fun LocalTransactionReviewScreen() {
     }
 
     if (showCreateDialog) {
-        CreateTransactionDraftDialog(
+        TransactionDraftDialog(
             onDismiss = { showCreateDialog = false },
             onSave = { type, amount, description ->
                 val now = System.currentTimeMillis()
-                val localId = UUID.randomUUID().toString()
                 val draft = LocalTransactionEntity(
-                    localId = localId,
+                    localId = UUID.randomUUID().toString(),
                     type = type,
                     amount = amount,
                     currencyCode = "KES",
@@ -119,6 +123,32 @@ fun LocalTransactionReviewScreen() {
                         "Could not save this draft. Please try again."
                     }
                     if (saved) showCreateDialog = false
+                }
+            }
+        )
+    }
+
+    selectedForEdit?.let { draft ->
+        TransactionDraftDialog(
+            initialDraft = draft,
+            onDismiss = { selectedForEdit = null },
+            onSave = { type, amount, description ->
+                scope.launch {
+                    val updated = withContext(Dispatchers.IO) {
+                        dao.updateEditableDraft(
+                            localId = draft.localId,
+                            type = type,
+                            amount = amount,
+                            description = description,
+                            updatedAtEpochMillis = System.currentTimeMillis()
+                        )
+                    }
+                    statusMessage = if (updated == 1) {
+                        "Draft updated on this device. Its original review and idempotency identity were preserved."
+                    } else {
+                        "This draft can no longer be edited. Refresh the list and review its current status."
+                    }
+                    if (updated == 1) selectedForEdit = null
                 }
             }
         )
@@ -156,18 +186,19 @@ fun LocalTransactionReviewScreen() {
 }
 
 @Composable
-private fun CreateTransactionDraftDialog(
+private fun TransactionDraftDialog(
+    initialDraft: LocalTransactionEntity? = null,
     onDismiss: () -> Unit,
     onSave: (type: String, amount: String, description: String) -> Unit
 ) {
-    var type by remember { mutableStateOf("EXPENSE") }
-    var amountInput by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var validationMessage by remember { mutableStateOf<String?>(null) }
+    var type by remember(initialDraft?.localId) { mutableStateOf(initialDraft?.type ?: "EXPENSE") }
+    var amountInput by remember(initialDraft?.localId) { mutableStateOf(initialDraft?.amount ?: "") }
+    var description by remember(initialDraft?.localId) { mutableStateOf(initialDraft?.description ?: "") }
+    var validationMessage by remember(initialDraft?.localId) { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New transaction draft") },
+        title = { Text(if (initialDraft == null) "New transaction draft" else "Edit transaction draft") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -201,7 +232,11 @@ private fun CreateTransactionDraftDialog(
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    "Saved locally as a pending draft. You can review it before any future synchronization.",
+                    if (initialDraft == null) {
+                        "Saved locally as a pending draft. You can review it before any future synchronization."
+                    } else {
+                        "Changes stay on this device. The existing draft ID and idempotency key are kept."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -216,7 +251,7 @@ private fun CreateTransactionDraftDialog(
                     else -> onSave(type, normalizedAmount, description.trim())
                 }
             }) {
-                Text("Save draft")
+                Text(if (initialDraft == null) "Save draft" else "Save changes")
             }
         },
         dismissButton = {
@@ -228,12 +263,17 @@ private fun CreateTransactionDraftDialog(
 @Composable
 private fun TransactionDraftCard(
     draft: LocalTransactionEntity,
+    onEdit: () -> Unit,
     onDiscard: () -> Unit
 ) {
     val capturedAt = remember(draft.createdAtEpochMillis) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(draft.createdAtEpochMillis))
     }
+    val canEdit = draft.serverId == null
+        && draft.syncState in setOf(SyncState.PENDING.name, SyncState.FAILED.name)
+        && draft.type in setOf("INCOME", "EXPENSE")
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -262,7 +302,10 @@ private fun TransactionDraftCard(
             draft.lastSyncError?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            if (draft.syncState != "SYNCED") {
+            if (canEdit) {
+                OutlinedButton(onClick = onEdit) { Text("Edit draft") }
+            }
+            if (draft.syncState != SyncState.SYNCED.name) {
                 OutlinedButton(onClick = onDiscard) {
                     Text("Discard draft")
                 }

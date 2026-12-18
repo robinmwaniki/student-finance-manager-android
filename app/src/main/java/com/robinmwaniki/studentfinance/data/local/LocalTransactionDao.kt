@@ -22,6 +22,28 @@ interface LocalTransactionDao {
 
     @Query(
         """
+        UPDATE local_transactions
+        SET type = :type,
+            amount = :amount,
+            description = :description,
+            syncState = 'PENDING',
+            lastSyncError = NULL,
+            updatedAtEpochMillis = :updatedAtEpochMillis
+        WHERE localId = :localId
+          AND serverId IS NULL
+          AND syncState IN ('PENDING', 'FAILED')
+        """
+    )
+    suspend fun updateEditableDraft(
+        localId: String,
+        type: String,
+        amount: String,
+        description: String,
+        updatedAtEpochMillis: Long
+    ): Int
+
+    @Query(
+        """
         SELECT * FROM local_transactions
         WHERE syncState IN ('PENDING', 'FAILED')
         ORDER BY createdAtEpochMillis ASC, localId ASC

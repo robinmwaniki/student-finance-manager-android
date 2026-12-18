@@ -11,6 +11,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +81,50 @@ class LocalTransactionDaoTest {
         assertEquals("server-42", updated?.serverId)
         assertNull(updated?.lastSyncError)
         assertEquals(200L, updated?.updatedAtEpochMillis)
+    }
+
+    @Test
+    fun pendingAndFailedDraftsCanBeEditedWithoutChangingTheirIdentity() = runBlocking {
+        val pending = transaction("pending", "pending-key")
+        val failed = transaction("failed", "failed-key", SyncState.FAILED).copy(
+            lastSyncError = "Temporary network error"
+        )
+        dao.insert(pending)
+        dao.insert(failed)
+
+        assertEquals(
+            1,
+            dao.updateEditableDraft("pending", "INCOME", "250.75", "Allowance updated", 300)
+        )
+        assertEquals(
+            1,
+            dao.updateEditableDraft("failed", "EXPENSE", "99.50", "Fare corrected", 400)
+        )
+
+        val updatedPending = dao.findByLocalId("pending")
+        val updatedFailed = dao.findByLocalId("failed")
+        assertEquals("INCOME", updatedPending?.type)
+        assertEquals("250.75", updatedPending?.amount)
+        assertEquals("Allowance updated", updatedPending?.description)
+        assertEquals("pending-key", updatedPending?.idempotencyKey)
+        assertEquals(pending.localId, updatedPending?.localId)
+        assertEquals(SyncState.PENDING.name, updatedFailed?.syncState)
+        assertEquals("99.50", updatedFailed?.amount)
+        assertNull(updatedFailed?.lastSyncError)
+        assertEquals("failed-key", updatedFailed?.idempotencyKey)
+    }
+
+    @Test
+    fun syncedConflictOrServerBackedDraftCannotBeEdited() = runBlocking {
+        dao.insert(transaction("synced", "synced-key", SyncState.SYNCED))
+        dao.insert(transaction("conflict", "conflict-key", SyncState.CONFLICT))
+        dao.insert(transaction("server-backed", "server-key").copy(serverId = "server-1"))
+
+        assertEquals(0, dao.updateEditableDraft("synced", "INCOME", "200.00", "Changed", 300))
+        assertEquals(0, dao.updateEditableDraft("conflict", "INCOME", "200.00", "Changed", 300))
+        assertEquals(0, dao.updateEditableDraft("server-backed", "INCOME", "200.00", "Changed", 300))
+        assertTrue(dao.findByLocalId("synced")?.type == "EXPENSE")
+        assertTrue(dao.findByLocalId("conflict")?.type == "EXPENSE")
     }
 
     private fun transaction(
