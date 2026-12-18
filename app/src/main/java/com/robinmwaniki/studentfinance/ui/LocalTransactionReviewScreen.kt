@@ -36,6 +36,7 @@ import com.robinmwaniki.studentfinance.data.local.LocalTransactionEntity
 import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
 import com.robinmwaniki.studentfinance.data.local.SyncState
 import com.robinmwaniki.studentfinance.domain.TransactionDraftInput
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,8 +115,13 @@ fun LocalTransactionReviewScreen() {
                     syncState = SyncState.PENDING.name
                 )
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        runCatching { dao.insert(draft) }.isSuccess
+                    val saved = try {
+                        withContext(Dispatchers.IO) { dao.insert(draft) }
+                        true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        false
                     }
                     statusMessage = if (saved) {
                         "Draft saved on this device. It has not been posted or synchronized."
@@ -134,14 +140,21 @@ fun LocalTransactionReviewScreen() {
             onDismiss = { selectedForEdit = null },
             onSave = { type, amount, description ->
                 scope.launch {
-                    val updated = withContext(Dispatchers.IO) {
-                        dao.updateEditableDraft(
-                            localId = draft.localId,
-                            type = type,
-                            amount = amount,
-                            description = description,
-                            updatedAtEpochMillis = System.currentTimeMillis()
-                        )
+                    val updated = try {
+                        withContext(Dispatchers.IO) {
+                            dao.updateEditableDraft(
+                                localId = draft.localId,
+                                type = type,
+                                amount = amount,
+                                description = description,
+                                updatedAtEpochMillis = System.currentTimeMillis()
+                            )
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        statusMessage = "Could not update this draft because local storage is unavailable. Please try again."
+                        return@launch
                     }
                     statusMessage = if (updated == 1) {
                         "Draft updated on this device. Its original review and idempotency identity were preserved."
@@ -163,8 +176,15 @@ fun LocalTransactionReviewScreen() {
                 TextButton(onClick = {
                     selectedForDiscard = null
                     scope.launch {
-                        val deleted = withContext(Dispatchers.IO) {
-                            dao.deleteUnsubmittedDraft(draft.localId)
+                        val deleted = try {
+                            withContext(Dispatchers.IO) {
+                                dao.deleteUnsubmittedDraft(draft.localId)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            statusMessage = "Could not discard this draft because local storage is unavailable. Please try again."
+                            return@launch
                         }
                         statusMessage = if (deleted == 1) {
                             "Draft discarded."
