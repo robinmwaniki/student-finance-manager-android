@@ -3,11 +3,14 @@ package com.robinmwaniki.studentfinance.capture
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 import com.robinmwaniki.studentfinance.data.local.LocalTransactionEntity
 import com.robinmwaniki.studentfinance.data.local.StudentFinanceDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -53,13 +56,24 @@ class FinanceNotificationListenerService : NotificationListenerService() {
                 updatedAtEpochMillis = now,
                 idempotencyKey = parsed.idempotencyKey
             )
-            runCatching {
+            try {
                 StudentFinanceDatabase.getInstance(applicationContext).localTransactionDao().insert(draft)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Never log notification text, parsed fields, or exception details.
+                Log.w(TAG, "Could not save a notification-derived transaction draft")
             }
         }
     }
 
+    override fun onDestroy() {
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
     companion object {
+        private const val TAG = "FinanceNotification"
         const val PREFERENCES = "notification_capture"
         const val ALLOWED_PACKAGES = "allowed_source_packages"
         const val CAPTURE_ENABLED = "capture_enabled"
