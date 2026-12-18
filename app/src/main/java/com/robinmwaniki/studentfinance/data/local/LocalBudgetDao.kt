@@ -12,6 +12,22 @@ interface LocalBudgetDao {
     @Query("SELECT * FROM local_budgets ORDER BY category COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<LocalBudgetEntity>>
 
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM local_budgets
+            WHERE lower(trim(category)) = lower(trim(:category))
+              AND period = :period
+              AND budgetId != :excludingBudgetId
+        )
+        """
+    )
+    suspend fun hasDuplicateCategoryAndPeriod(
+        category: String,
+        period: String,
+        excludingBudgetId: String
+    ): Boolean
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(budget: LocalBudgetEntity)
 
