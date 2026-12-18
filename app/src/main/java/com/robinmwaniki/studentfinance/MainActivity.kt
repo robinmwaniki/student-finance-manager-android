@@ -38,7 +38,8 @@ class MainActivity : ComponentActivity() {
             StudentFinanceTheme {
                 StudentFinanceApp(
                     sharedSmsText = sharedSmsText,
-                    sharedSmsImportId = sharedSmsImportId
+                    sharedSmsImportId = sharedSmsImportId,
+                    onSharedSmsConsumed = { sharedSmsText = null }
                 )
             }
         }
