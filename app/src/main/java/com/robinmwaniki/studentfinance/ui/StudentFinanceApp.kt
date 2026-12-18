@@ -43,7 +43,8 @@ private val appTabs = listOf(
 @Composable
 fun StudentFinanceApp(
     sharedSmsText: String? = null,
-    sharedSmsImportId: Long = 0L
+    sharedSmsImportId: Long = 0L,
+    onSharedSmsConsumed: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -88,7 +89,8 @@ fun StudentFinanceApp(
             composable(AppRoutes.SETTINGS) {
                 NotificationCaptureSettingsScreen(
                     initialSmsText = sharedSmsText,
-                    initialSmsImportId = sharedSmsImportId
+                    initialSmsImportId = sharedSmsImportId,
+                    onSharedSmsConsumed = onSharedSmsConsumed
                 )
             }
         }
