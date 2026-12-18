@@ -40,7 +40,7 @@ private val appTabs = listOf(
 )
 
 @Composable
-fun StudentFinanceApp() {
+fun StudentFinanceApp(sharedSmsText: String? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -63,7 +63,7 @@ fun StudentFinanceApp() {
     ) { contentPadding ->
         NavHost(
             navController = navController,
-            startDestination = AppRoutes.DASHBOARD,
+            startDestination = if (sharedSmsText.isNullOrBlank()) AppRoutes.DASHBOARD else AppRoutes.SETTINGS,
             modifier = Modifier.padding(contentPadding)
         ) {
             composable(AppRoutes.DASHBOARD) {
@@ -82,7 +82,7 @@ fun StudentFinanceApp() {
                 )
             }
             composable(AppRoutes.SETTINGS) {
-                NotificationCaptureSettingsScreen()
+                NotificationCaptureSettingsScreen(initialSmsText = sharedSmsText)
             }
         }
     }
