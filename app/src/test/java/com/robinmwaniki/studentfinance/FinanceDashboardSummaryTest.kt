@@ -23,6 +23,21 @@ class FinanceDashboardSummaryTest {
     }
 
     @Test
+    fun includesLocalRecordsRegardlessOfSyncState() {
+        val summary = FinanceDashboardSummary.from(
+            listOf(
+                transaction("INCOME", "100.00").copy(syncState = "PENDING"),
+                transaction("INCOME", "50.00").copy(syncState = "SYNCED"),
+                transaction("EXPENSE", "25.00").copy(syncState = "FAILED")
+            )
+        )
+        assertEquals(BigDecimal("150.00"), summary.income)
+        assertEquals(BigDecimal("25.00"), summary.expenses)
+        assertEquals(BigDecimal("125.00"), summary.balance)
+        assertEquals(3, summary.transactionCount)
+    }
+
+    @Test
     fun excludesUnsupportedCurrenciesInvalidAmountsAndUnknownTypes() {
         val summary = FinanceDashboardSummary.from(
             listOf(
@@ -39,7 +54,7 @@ class FinanceDashboardSummaryTest {
 
     private fun transaction(type: String, amount: String, currency: String = "KES") =
         LocalTransactionEntity(
-            localId = "$type-$amount-$currency",
+            localId = type + "-" + amount + "-" + currency,
             type = type,
             amount = amount,
             currencyCode = currency,
@@ -47,6 +62,6 @@ class FinanceDashboardSummaryTest {
             occurredAtEpochMillis = 1L,
             createdAtEpochMillis = 1L,
             updatedAtEpochMillis = 1L,
-            idempotencyKey = "$type-$amount-$currency"
+            idempotencyKey = type + "-" + amount + "-" + currency
         )
 }
