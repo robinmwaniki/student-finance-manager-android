@@ -1,0 +1,54 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "a1ce3ac2c36ebbbea0027c8120911f76",
+    "entities": [
+      {
+        "tableName": "local_transactions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` TEXT NOT NULL, `serverId` TEXT, `type` TEXT NOT NULL, `amount` TEXT NOT NULL, `currencyCode` TEXT NOT NULL, `description` TEXT NOT NULL, `occurredAtEpochMillis` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `idempotencyKey` TEXT NOT NULL, `syncState` TEXT NOT NULL, `lastSyncError` TEXT, PRIMARY KEY(`localId`))",
+        "fields": [
+          {"fieldPath":"localId","columnName":"localId","affinity":"TEXT","notNull":true},
+          {"fieldPath":"serverId","columnName":"serverId","affinity":"TEXT"},
+          {"fieldPath":"type","columnName":"type","affinity":"TEXT","notNull":true},
+          {"fieldPath":"amount","columnName":"amount","affinity":"TEXT","notNull":true},
+          {"fieldPath":"currencyCode","columnName":"currencyCode","affinity":"TEXT","notNull":true},
+          {"fieldPath":"description","columnName":"description","affinity":"TEXT","notNull":true},
+          {"fieldPath":"occurredAtEpochMillis","columnName":"occurredAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"createdAtEpochMillis","columnName":"createdAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"updatedAtEpochMillis","columnName":"updatedAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"idempotencyKey","columnName":"idempotencyKey","affinity":"TEXT","notNull":true},
+          {"fieldPath":"syncState","columnName":"syncState","affinity":"TEXT","notNull":true},
+          {"fieldPath":"lastSyncError","columnName":"lastSyncError","affinity":"TEXT"}
+        ],
+        "primaryKey":{"autoGenerate":false,"columnNames":["localId"]},
+        "indices":[
+          {"name":"index_local_transactions_syncState_createdAtEpochMillis","unique":false,"columnNames":["syncState","createdAtEpochMillis"],"orders":[],"createSql":"CREATE INDEX IF NOT EXISTS `index_local_transactions_syncState_createdAtEpochMillis` ON `${TABLE_NAME}` (`syncState`, `createdAtEpochMillis`)"},
+          {"name":"index_local_transactions_idempotencyKey","unique":true,"columnNames":["idempotencyKey"],"orders":[],"createSql":"CREATE UNIQUE INDEX IF NOT EXISTS `index_local_transactions_idempotencyKey` ON `${TABLE_NAME}` (`idempotencyKey`)"},
+          {"name":"index_local_transactions_serverId","unique":false,"columnNames":["serverId"],"orders":[],"createSql":"CREATE INDEX IF NOT EXISTS `index_local_transactions_serverId` ON `${TABLE_NAME}` (`serverId`)"}
+        ]
+      },
+      {
+        "tableName": "local_budgets",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `category` TEXT NOT NULL, `limitAmount` TEXT NOT NULL, `currencyCode` TEXT NOT NULL, `period` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`budgetId`))",
+        "fields": [
+          {"fieldPath":"budgetId","columnName":"budgetId","affinity":"TEXT","notNull":true},
+          {"fieldPath":"category","columnName":"category","affinity":"TEXT","notNull":true},
+          {"fieldPath":"limitAmount","columnName":"limitAmount","affinity":"TEXT","notNull":true},
+          {"fieldPath":"currencyCode","columnName":"currencyCode","affinity":"TEXT","notNull":true},
+          {"fieldPath":"period","columnName":"period","affinity":"TEXT","notNull":true},
+          {"fieldPath":"createdAtEpochMillis","columnName":"createdAtEpochMillis","affinity":"INTEGER","notNull":true},
+          {"fieldPath":"updatedAtEpochMillis","columnName":"updatedAtEpochMillis","affinity":"INTEGER","notNull":true}
+        ],
+        "primaryKey":{"autoGenerate":false,"columnNames":["budgetId"]},
+        "indices":[
+          {"name":"index_local_budgets_category_period","unique":true,"columnNames":["category","period"],"orders":[],"createSql":"CREATE UNIQUE INDEX IF NOT EXISTS `index_local_budgets_category_period` ON `${TABLE_NAME}` (`category`, `period`)"}
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a1ce3ac2c36ebbbea0027c8120911f76')"
+    ]
+  }
+}

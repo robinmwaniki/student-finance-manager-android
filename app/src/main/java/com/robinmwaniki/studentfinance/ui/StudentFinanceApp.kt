@@ -83,10 +83,7 @@ fun StudentFinanceApp(
                 LocalTransactionReviewScreen()
             }
             composable(AppRoutes.BUDGETS) {
-                FinanceSectionScreen(
-                    title = "Budgets",
-                    description = "Track your spending limits and savings goals here."
-                )
+                LocalBudgetsScreen()
             }
             composable(AppRoutes.SETTINGS) {
                 NotificationCaptureSettingsScreen(
