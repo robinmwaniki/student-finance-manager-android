@@ -21,6 +21,7 @@ data class ParsedNotificationTransaction(
 )
 
 object NotificationTransactionParser {
+    const val MAX_MESSAGE_LENGTH = 8_000
     private val amountPattern = Regex("""(?i)(?:KSh|KES)\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)(?![0-9,.])|(?<![0-9,.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)\s*(?:KSh|KES)\b""")
     private val receiptPattern = Regex("""\b([A-Z0-9]{8,14})\b""", RegexOption.IGNORE_CASE)
     private val counterpartyPattern = Regex(
@@ -42,6 +43,7 @@ object NotificationTransactionParser {
 
     /** Returns null for balance-only alerts, malformed amounts, reversals and unrelated text. */
     fun parse(packageName: String, text: String, postedAtEpochMillis: Long): ParsedNotificationTransaction? {
+        if (text.length > MAX_MESSAGE_LENGTH) return null
         val normalized = text.replace("\u00a0", " ").trim()
         if (normalized.isEmpty()) return null
         val lower = normalized.lowercase()
