@@ -51,7 +51,7 @@ private data class LaunchableApp(val packageName: String, val label: String)
 fun NotificationCaptureSettingsScreen(
     initialSmsText: String? = null,
     initialSmsImportId: Long = 0L,
-    onSharedSmsConsumed: () -> Unit = {}
+    onSharedSmsConsumed: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val preferences = remember {
@@ -199,7 +199,7 @@ fun NotificationCaptureSettingsScreen(
                                 StudentFinanceDatabase.getInstance(context).localTransactionDao().insert(draft)
                             }
                             smsText = ""
-                            onSharedSmsConsumed()
+                            onSharedSmsConsumed(initialSmsImportId)
                             "Draft saved. Review it before syncing or posting."
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -207,7 +207,7 @@ fun NotificationCaptureSettingsScreen(
                             // A duplicate is already safely represented by an existing draft;
                             // consume the incoming share so it is not re-presented on navigation.
                             smsText = ""
-                            onSharedSmsConsumed()
+                            onSharedSmsConsumed(initialSmsImportId)
                             "This transaction was already imported."
                         } catch (_: Exception) {
                             "The draft could not be saved. Please try again."
