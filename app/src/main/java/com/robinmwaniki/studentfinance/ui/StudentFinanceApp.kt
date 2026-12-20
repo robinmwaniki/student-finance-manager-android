@@ -44,7 +44,7 @@ private val appTabs = listOf(
 fun StudentFinanceApp(
     sharedSmsText: String? = null,
     sharedSmsImportId: Long = 0L,
-    onSharedSmsConsumed: () -> Unit = {}
+    onSharedSmsConsumed: (Long) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
