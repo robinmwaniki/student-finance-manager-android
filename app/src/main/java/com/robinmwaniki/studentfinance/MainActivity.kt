@@ -39,7 +39,9 @@ class MainActivity : ComponentActivity() {
                 StudentFinanceApp(
                     sharedSmsText = sharedSmsText,
                     sharedSmsImportId = sharedSmsImportId,
-                    onSharedSmsConsumed = { sharedSmsText = null }
+                    onSharedSmsConsumed = { consumedImportId ->
+                        if (sharedSmsImportId == consumedImportId) sharedSmsText = null
+                    }
                 )
             }
         }
