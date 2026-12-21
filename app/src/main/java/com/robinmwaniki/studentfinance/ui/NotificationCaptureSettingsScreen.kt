@@ -99,7 +99,7 @@ fun NotificationCaptureSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var smsText by remember(initialSmsImportId) { mutableStateOf(initialSmsText.orEmpty()) }
-    var importStatus by remember { mutableStateOf<String?>(null) }
+    var importStatus by remember(initialSmsImportId) { mutableStateOf<String?>(null) }
     var isImportingSms by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
