@@ -53,7 +53,7 @@ object NotificationTransactionParser {
         if (listOf("reversal", "reversed", "reversal of").any { lower.contains(it) }) return null
         // A malformed transaction amount must not fall through to a valid balance amount later in the same alert.
         // M-Pesa and bank notifications commonly append the new balance after the transaction details.
-        val balanceMarker = Regex("""(?i)\\b(?:new\\s+(?:m-pesa\\s+)?balance|available balance|account balance|balance)\\b""")
+        val balanceMarker = Regex("""(?i)\b(?:new\s+(?:m-pesa\s+)?balance|available balance|account balance|balance)\b""")
             .find(normalized)
         val match = amountPattern.find(normalized)
             ?.takeIf { balanceMarker == null || it.range.first < balanceMarker.range.first }
