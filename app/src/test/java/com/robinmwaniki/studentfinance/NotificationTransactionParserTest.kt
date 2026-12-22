@@ -124,6 +124,16 @@ class NotificationTransactionParserTest {
         }
     }
 
+    @Test fun malformedTransactionAmount_doesNotFallBackToTrailingBalanceAmount() {
+        listOf(
+            "You paid KSh 1,23.00 at a shop. New M-PESA balance is KSh 500.00",
+            "You paid KES 12,34 at a shop. Available balance KES 2,000.00"
+        ).forEach { message ->
+            assertNull(message, NotificationTransactionParser.parse("app", message, 10L))
+            assertNull(message, NotificationTransactionParser.parseSms(message, 10L))
+        }
+    }
+
     @Test fun validGroupedAndUngroupedAmounts_remainSupported() {
         val grouped = NotificationTransactionParser.parse("app", "You paid KSh 1,234,567.89 at a shop", 10L)
         val ungrouped = NotificationTransactionParser.parse("app", "You paid KES 1234567.89 at a shop", 10L)
