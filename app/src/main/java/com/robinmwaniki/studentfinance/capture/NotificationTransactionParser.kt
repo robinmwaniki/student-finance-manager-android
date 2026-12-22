@@ -6,6 +6,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.format.ResolverStyle
+import java.time.temporal.ChronoField
 import java.util.Locale
 
 /** Parses conservative transaction drafts; raw message text is never persisted. */
@@ -36,6 +39,12 @@ object NotificationTransactionParser {
     private val transferKeywordPattern = Regex(
         """(?i)\b(?:transfer(?:red)?\s+(?:to|from)|send money|sent money)\b"""
     )
+    private val shortDateFormatter = DateTimeFormatterBuilder()
+        .appendPattern("d/M/")
+        .appendValueReduced(ChronoField.YEAR, 2, 2, 2000)
+        .toFormatter(Locale.ENGLISH).withResolverStyle(ResolverStyle.STRICT)
+    private val fullDateFormatter = DateTimeFormatter.ofPattern("d/M/uuuu", Locale.ENGLISH)
+        .withResolverStyle(ResolverStyle.STRICT)
     private val nairobi = ZoneId.of("Africa/Nairobi")
 
     fun parseSms(text: String, occurredAtEpochMillis: Long): ParsedNotificationTransaction? =
@@ -101,9 +110,9 @@ object NotificationTransactionParser {
         val timeText = match.groupValues[2]
         return runCatching {
             val date = if (dateText.substringAfterLast('/').length == 2) {
-                LocalDate.parse(dateText, DateTimeFormatter.ofPattern("d/M/yy", Locale.ENGLISH))
+                LocalDate.parse(dateText, shortDateFormatter)
             } else {
-                LocalDate.parse(dateText, DateTimeFormatter.ofPattern("d/M/uuuu", Locale.ENGLISH))
+                LocalDate.parse(dateText, fullDateFormatter)
             }
             val time = if (timeText.isBlank()) LocalTime.MIDNIGHT
             else LocalTime.parse(timeText.uppercase(Locale.ENGLISH).replace(Regex("\\s+"), " "),
