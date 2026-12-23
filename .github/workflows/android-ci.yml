@@ -28,16 +28,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's Ubuntu 24.04 runner image already provisions Android SDK.
-      # android-actions/setup-android@v3 attempts to install the removed
-      # legacy "tools" package and fails before the build can start.
-      - name: Verify Android SDK manager is available
-        shell: bash
-        run: |
-          set -euo pipefail
-          command -v sdkmanager
-          test -n "${ANDROID_HOME:-}"
-          sdkmanager --version
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # Do not install the deprecated SDK "tools" package. It was removed
+          # from Google's repository and causes setup-android to fail.
+          packages: 'platform-tools'
 
       - name: Install required Android SDK packages
         shell: bash
