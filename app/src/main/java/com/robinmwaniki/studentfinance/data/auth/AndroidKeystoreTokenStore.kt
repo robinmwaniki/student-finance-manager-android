@@ -26,7 +26,13 @@ class AndroidKeystoreTokenStore(context: Context) : AuthTokenStore {
     )
 
     override fun readAccessToken(): String? = synchronized(lock) {
-        val encoded = preferences.getString(CIPHERTEXT_KEY, null) ?: return null
+        val encoded = try {
+            preferences.getString(CIPHERTEXT_KEY, null)
+        } catch (_: ClassCastException) {
+            // A corrupted preference with the wrong stored type must not crash startup.
+            clearStoredCiphertextAndKey()
+            return null
+        } ?: return null
         try {
             val payload = Base64.decode(encoded, Base64.NO_WRAP)
             require(payload.size > GCM_IV_LENGTH_BYTES) { "Invalid encrypted token payload" }
