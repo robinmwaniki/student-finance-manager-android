@@ -60,7 +60,13 @@ object NotificationTransactionParser {
             listOf("sent", "received", "paid", "withdrawn", "debit", "credit", "transferred", "transfer", "sent money", "send money").none { lower.contains(it) }
         ) return null
         if (listOf("reversal", "reversed", "reversal of").any { lower.contains(it) }) return null
-        val match = amountPattern.find(normalized) ?: return null
+        // A malformed transaction amount must not fall through to a valid balance amount later in the same alert.
+        // M-Pesa and bank notifications commonly append the new balance after the transaction details.
+        val balanceMarker = Regex("""(?i)\b(?:new\s+(?:m-pesa\s+)?balance|available balance|account balance|balance)\b""")
+            .find(normalized)
+        val match = amountPattern.find(normalized)
+            ?.takeIf { balanceMarker == null || it.range.first < balanceMarker.range.first }
+            ?: return null
         val rawAmount = (match.groups[1]?.value ?: match.groups[2]?.value)?.replace(",", "") ?: return null
         val amount = runCatching { BigDecimal(rawAmount) }.getOrNull() ?: return null
         if (amount <= BigDecimal.ZERO) return null
