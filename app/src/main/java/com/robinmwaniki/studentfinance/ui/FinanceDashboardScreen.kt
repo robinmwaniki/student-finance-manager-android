@@ -126,12 +126,18 @@ private fun RecentTransactionRow(transaction: LocalTransactionEntity) {
                 )
             }
             Text(
-                (if (transaction.type == "EXPENSE") "−" else "+") +
+                transactionAmountPrefix(transaction.type) +
                     transaction.amount + " " + transaction.currencyCode,
                 style = MaterialTheme.typography.titleSmall
             )
         }
     }
+}
+
+internal fun transactionAmountPrefix(type: String): String = when (type) {
+    "INCOME" -> "+"
+    "EXPENSE" -> "−"
+    else -> ""
 }
 
 private fun formatKes(amount: BigDecimal): String =
