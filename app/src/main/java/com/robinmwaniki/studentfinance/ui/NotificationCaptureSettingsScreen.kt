@@ -50,7 +50,8 @@ private data class LaunchableApp(val packageName: String, val label: String)
 @Composable
 fun NotificationCaptureSettingsScreen(
     initialSmsText: String? = null,
-    initialSmsImportId: Long = 0L
+    initialSmsImportId: Long = 0L,
+    onSharedSmsConsumed: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val preferences = remember {
@@ -98,7 +99,7 @@ fun NotificationCaptureSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var smsText by remember(initialSmsImportId) { mutableStateOf(initialSmsText.orEmpty()) }
-    var importStatus by remember { mutableStateOf<String?>(null) }
+    var importStatus by remember(initialSmsImportId) { mutableStateOf<String?>(null) }
     var isImportingSms by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -198,10 +199,15 @@ fun NotificationCaptureSettingsScreen(
                                 StudentFinanceDatabase.getInstance(context).localTransactionDao().insert(draft)
                             }
                             smsText = ""
+                            onSharedSmsConsumed(initialSmsImportId)
                             "Draft saved. Review it before syncing or posting."
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: SQLiteConstraintException) {
+                            // A duplicate is already safely represented by an existing draft;
+                            // consume the incoming share so it is not re-presented on navigation.
+                            smsText = ""
+                            onSharedSmsConsumed(initialSmsImportId)
                             "This transaction was already imported."
                         } catch (_: Exception) {
                             "The draft could not be saved. Please try again."
