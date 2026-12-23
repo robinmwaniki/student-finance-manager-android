@@ -131,4 +131,22 @@ class NotificationTransactionParserTest {
         assertEquals("1234567.89", ungrouped?.amount)
     }
 
+    @Test fun impossibleCalendarDates_fallBackToCaptureTimestamp() {
+        listOf("31/02/26", "29/02/2025", "31/04/2026").forEach { date ->
+            val result = NotificationTransactionParser.parseSms(
+                "You paid KSh 45.00 at a shop on $date at 3:45 PM", 123_456L
+            )
+            assertEquals(123_456L, result?.occurredAtEpochMillis)
+            assertNull(result?.transactionDateEpochMillis)
+        }
+    }
+
+    @Test fun validLeapDay_isAccepted() {
+        val result = NotificationTransactionParser.parseSms(
+            "You paid KSh 45.00 at a shop on 29/02/2024", 123_456L
+        )
+        assertEquals(java.time.LocalDate.of(2024, 2, 29).atStartOfDay(java.time.ZoneId.of("Africa/Nairobi"))
+            .toInstant().toEpochMilli(), result?.transactionDateEpochMillis)
+    }
+
 }
