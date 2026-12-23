@@ -66,6 +66,21 @@ jobs:
           set -o pipefail
           gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee android-ci-build.log
 
+      - name: Assemble minified release APK (unsigned)
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:assembleRelease 2>&1 | tee android-release-build.log
+
+      - name: Upload unsigned release APK for validation
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-artifact@v6
+        with:
+          name: student-finance-manager-android-release-unsigned
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Verify Room schema is committed
         run: |
           git diff --exit-code -- app/schemas/
@@ -78,6 +93,7 @@ jobs:
           name: android-ci-diagnostics
           path: |
             android-ci-build.log
+            android-release-build.log
             app/build/reports/tests/
             app/build/reports/problems/
           if-no-files-found: warn
