@@ -132,7 +132,7 @@ fun NotificationCaptureSettingsScreen(
             }
             Switch(
                 checked = captureEnabled,
-                enabled = selected.isNotEmpty() && (captureEnabled || notificationAccessEnabled),
+                enabled = canToggleNotificationCapture(captureEnabled, selected, notificationAccessEnabled),
                 onCheckedChange = { enabled ->
                     captureEnabled = enabled
                     preferences.edit()
@@ -234,9 +234,19 @@ fun NotificationCaptureSettingsScreen(
                     Switch(
                         checked = app.packageName in selected,
                         onCheckedChange = { enabled ->
-                            selected = if (enabled) selected + app.packageName else selected - app.packageName
+                            val updatedSelection = if (enabled) {
+                                selected + app.packageName
+                            } else {
+                                selected - app.packageName
+                            }
+                            selected = updatedSelection
+                            captureEnabled = captureEnabledAfterAllowlistChange(
+                                captureEnabled,
+                                updatedSelection
+                            )
                             preferences.edit()
-                                .putStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, selected)
+                                .putStringSet(FinanceNotificationListenerService.ALLOWED_PACKAGES, updatedSelection)
+                                .putBoolean(FinanceNotificationListenerService.CAPTURE_ENABLED, captureEnabled)
                                 .apply()
                         }
                     )
@@ -255,3 +265,15 @@ private fun hasNotificationListenerAccess(context: Context): Boolean {
     val expected = ComponentName(context, FinanceNotificationListenerService::class.java)
     return NotificationCapturePolicy.hasListenerAccess(enabledListeners, expected.flattenToString())
 }
+
+
+internal fun canToggleNotificationCapture(
+    captureEnabled: Boolean,
+    selectedPackages: Set<String>,
+    notificationAccessEnabled: Boolean
+): Boolean = captureEnabled || (selectedPackages.isNotEmpty() && notificationAccessEnabled)
+
+internal fun captureEnabledAfterAllowlistChange(
+    captureEnabled: Boolean,
+    selectedPackages: Set<String>
+): Boolean = captureEnabled && selectedPackages.isNotEmpty()
