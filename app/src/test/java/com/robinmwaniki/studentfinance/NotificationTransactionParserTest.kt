@@ -178,7 +178,7 @@ class NotificationTransactionParserTest {
 
     @Test fun validLeapDay_isAccepted() {
         val result = NotificationTransactionParser.parseSms(
-            "You paid KSh 45.00 at a shop on 29/02/2024", 123_456L
+            "You paid KSh 45.00 at a shop on 29/02/2024", 1_800_000_000_000L
         )
         assertEquals(java.time.LocalDate.of(2024, 2, 29).atStartOfDay(java.time.ZoneId.of("Africa/Nairobi"))
             .toInstant().toEpochMilli(), result?.transactionDateEpochMillis)
