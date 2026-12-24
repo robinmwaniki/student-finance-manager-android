@@ -25,6 +25,7 @@ data class ParsedNotificationTransaction(
 
 object NotificationTransactionParser {
     const val MAX_MESSAGE_LENGTH = 8_000
+    private val maximumAmount = BigDecimal("999999999999.00")
     private val amountPattern = Regex("""(?i)(?:KSh|KES)\s*(?<![0-9,.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)(?![0-9,.])|(?<![0-9,.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)\s*(?:KSh|KES)\b""")
     private val receiptPattern = Regex("""\b([A-Z0-9]{8,14})\b""", RegexOption.IGNORE_CASE)
     private val counterpartyPattern = Regex(
@@ -69,7 +70,7 @@ object NotificationTransactionParser {
             ?: return null
         val rawAmount = (match.groups[1]?.value ?: match.groups[2]?.value)?.replace(",", "") ?: return null
         val amount = runCatching { BigDecimal(rawAmount) }.getOrNull() ?: return null
-        if (amount <= BigDecimal.ZERO) return null
+        if (amount <= BigDecimal.ZERO || amount > maximumAmount) return null
         // Person-to-person movements are not income or consumption. Keep them
         // as transfer drafts so they cannot distort income/expense summaries.
         val type = when {
@@ -86,6 +87,8 @@ object NotificationTransactionParser {
             ?.trimEnd('.', ',', ';')
             ?.takeIf { it.isNotBlank() }
         val transactionDate = parseTransactionDate(normalized)
+        // Match the backend import rule: a transaction date cannot be in the future.
+        if (transactionDate != null && transactionDate > postedAtEpochMillis) return null
         // Receipt keys omit the capture source so SMS and notification imports deduplicate.
         val keyMaterial = receipt?.let { "receipt:$it" }
             ?: if (packageName == "manual-sms-import") {

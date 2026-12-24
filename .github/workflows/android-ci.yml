@@ -63,8 +63,23 @@ jobs:
       - name: Build and run unit tests
         shell: bash
         run: |
-          set -o pipefail
-          gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee android-ci-build.log
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt ${attempt}/3"
+            gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee android-ci-build.log
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -Eqi 'HTTP 429|status code 429|Too Many Requests' android-ci-build.log; then
+              exit "$status"
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Maven Central continued returning HTTP 429 after three attempts."
+              exit "$status"
+            fi
+            sleep "$((attempt * 45))"
+          done
 
       - name: Assemble minified release APK (unsigned)
         shell: bash

@@ -134,6 +134,31 @@ class NotificationTransactionParserTest {
         }
     }
 
+    @Test fun futureTransactionDate_isRejectedInsteadOfCreatingAnInvalidDraft() {
+        val postedAt = java.time.LocalDateTime.of(2026, 12, 17, 15, 0)
+            .atZone(java.time.ZoneId.of("Africa/Nairobi"))
+            .toInstant().toEpochMilli()
+        val futureTransaction = NotificationTransactionParser.parseSms(
+            "QK12AB34CD Confirmed. Ksh45.00 sent to Jane on 17/12/26 at 3:45 PM",
+            postedAt
+        )
+        assertNull(futureTransaction)
+    }
+
+    @Test fun amountsAboveBackendSupportedMaximum_areRejected() {
+        assertNull(
+            NotificationTransactionParser.parseSms(
+                "You paid KSh 1000000000000.00 at a shop",
+                1_800_000_000_000L
+            )
+        )
+        val maximum = NotificationTransactionParser.parseSms(
+            "You paid KSh 999999999999.00 at a shop",
+            1_800_000_000_000L
+        )
+        assertEquals("999999999999.00", maximum?.amount)
+    }
+
     @Test fun validGroupedAndUngroupedAmounts_remainSupported() {
         val grouped = NotificationTransactionParser.parse("app", "You paid KSh 1,234,567.89 at a shop", 10L)
         val ungrouped = NotificationTransactionParser.parse("app", "You paid KES 1234567.89 at a shop", 10L)
@@ -153,7 +178,7 @@ class NotificationTransactionParserTest {
 
     @Test fun validLeapDay_isAccepted() {
         val result = NotificationTransactionParser.parseSms(
-            "You paid KSh 45.00 at a shop on 29/02/2024", 123_456L
+            "You paid KSh 45.00 at a shop on 29/02/2024", 1_800_000_000_000L
         )
         assertEquals(java.time.LocalDate.of(2024, 2, 29).atStartOfDay(java.time.ZoneId.of("Africa/Nairobi"))
             .toInstant().toEpochMilli(), result?.transactionDateEpochMillis)
