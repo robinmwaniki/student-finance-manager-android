@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -131,7 +133,8 @@ fun NotificationCaptureSettingsScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Switch(
+            AccessibleSettingSwitch(
+                accessibleLabel = "Enable notification capture",
                 checked = captureEnabled,
                 enabled = canToggleNotificationCapture(captureEnabled, selected, notificationAccessEnabled),
                 onCheckedChange = { enabled ->
@@ -237,7 +240,8 @@ fun NotificationCaptureSettingsScreen(
                         Text(app.label, style = MaterialTheme.typography.bodyLarge)
                         Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(
+                    AccessibleSettingSwitch(
+                        accessibleLabel = "Allow notifications from ${app.label} (${app.packageName})",
                         checked = app.packageName in selected,
                         onCheckedChange = { enabled ->
                             val updatedSelection = if (enabled) {
@@ -283,3 +287,20 @@ internal fun captureEnabledAfterAllowlistChange(
     captureEnabled: Boolean,
     selectedPackages: Set<String>
 ): Boolean = captureEnabled && selectedPackages.isNotEmpty()
+
+
+/** A switch with an explicit accessible name for screen-reader users. */
+@Composable
+internal fun AccessibleSettingSwitch(
+    accessibleLabel: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Switch(
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier.semantics { contentDescription = accessibleLabel }
+    )
+}
