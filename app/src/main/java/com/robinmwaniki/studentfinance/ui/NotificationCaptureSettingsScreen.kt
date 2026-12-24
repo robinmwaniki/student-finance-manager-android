@@ -105,10 +105,12 @@ fun NotificationCaptureSettingsScreen(
     var isImportingSms by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Notification capture", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Choose only the apps that send your financial alerts. When enabled, Android may expose notification titles and text from those apps to this service. Parsing happens on this device; raw notification text is not saved or uploaded. Detected items remain drafts for your review."
@@ -226,12 +228,12 @@ fun NotificationCaptureSettingsScreen(
         }
         importStatus?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
-        Text("Allowed source apps", style = MaterialTheme.typography.titleMedium)
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(apps, key = { it.packageName }) { app ->
+            }
+        }
+        item {
+            Text("Allowed source apps", style = MaterialTheme.typography.titleMedium)
+        }
+        items(apps, key = { it.packageName }) { app ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -262,7 +264,6 @@ fun NotificationCaptureSettingsScreen(
                     )
                 }
             }
-        }
     }
 }
 
