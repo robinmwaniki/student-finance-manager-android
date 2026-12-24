@@ -50,6 +50,8 @@ fun LocalBudgetsScreen() {
     var editingId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<LocalBudgetEntity?>(null) }
+    var isSavingBudget by remember { mutableStateOf(false) }
+    var isDeletingBudget by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -64,6 +66,7 @@ fun LocalBudgetsScreen() {
         OutlinedTextField(
             value = category,
             onValueChange = { category = it; error = null },
+            enabled = !isSavingBudget && !isDeletingBudget,
             label = { Text("Category (e.g. Transport)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -71,6 +74,7 @@ fun LocalBudgetsScreen() {
         OutlinedTextField(
             value = amount,
             onValueChange = { amount = it; error = null },
+            enabled = !isSavingBudget && !isDeletingBudget,
             label = { Text("Limit (KES)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -78,15 +82,15 @@ fun LocalBudgetsScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BudgetPeriod.values().forEach { option ->
                 if (period == option) {
-                    Button(onClick = { period = option }) { Text(option.label) }
+                    Button(onClick = { period = option }, enabled = !isSavingBudget && !isDeletingBudget) { Text(option.label) }
                 } else {
-                    OutlinedButton(onClick = { period = option }) { Text(option.label) }
+                    OutlinedButton(onClick = { period = option }, enabled = !isSavingBudget && !isDeletingBudget) { Text(option.label) }
                 }
             }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
+            Button(enabled = !isSavingBudget && !isDeletingBudget, onClick = {
                 val input = BudgetInput(category, amount, period.name)
                 val validation = input.validationError()
                 if (validation != null) {
@@ -94,6 +98,7 @@ fun LocalBudgetsScreen() {
                 } else {
                     val now = System.currentTimeMillis()
                     val existing = budgets.firstOrNull { it.budgetId == editingId }
+                    isSavingBudget = true
                     scope.launch {
                         try {
                             val normalizedCategory = category.trim().replace(Regex("\\s+"), " ")
@@ -134,12 +139,14 @@ fun LocalBudgetsScreen() {
                             error = "A ${period.name.lowercase()} budget for this category already exists."
                         } catch (_: Exception) {
                             error = "Could not save this budget because local storage is unavailable. Please try again."
+                        } finally {
+                            isSavingBudget = false
                         }
                     }
                 }
-            }) { Text(if (editingId == null) "Add budget" else "Save changes") }
+            }) { Text(if (isSavingBudget) "Saving..." else if (editingId == null) "Add budget" else "Save changes") }
             if (editingId != null) {
-                TextButton(onClick = {
+                TextButton(enabled = !isSavingBudget && !isDeletingBudget, onClick = {
                     category = ""
                     amount = ""
                     period = BudgetPeriod.MONTHLY
@@ -163,14 +170,14 @@ fun LocalBudgetsScreen() {
                                 style = MaterialTheme.typography.bodyLarge
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
+                                TextButton(enabled = !isSavingBudget && !isDeletingBudget, onClick = {
                                     editingId = budget.budgetId
                                     category = budget.category
                                     amount = budget.limitAmount
                                     period = BudgetPeriod.valueOf(budget.period)
                                     error = null
                                 }) { Text("Edit") }
-                                TextButton(onClick = { deleteTarget = budget }) { Text("Delete") }
+                                TextButton(enabled = !isSavingBudget && !isDeletingBudget, onClick = { deleteTarget = budget }) { Text("Delete") }
                             }
                         }
                     }
@@ -181,11 +188,12 @@ fun LocalBudgetsScreen() {
 
     deleteTarget?.let { budget ->
         AlertDialog(
-            onDismissRequest = { deleteTarget = null },
+            onDismissRequest = { if (!isDeletingBudget) deleteTarget = null },
             title = { Text("Delete budget?") },
             text = { Text("Remove the ${budget.category} budget from this device?") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = !isDeletingBudget, onClick = {
+                    isDeletingBudget = true
                     scope.launch {
                         try {
                             val deleted = budgetDao.delete(budget.budgetId)
@@ -206,11 +214,13 @@ fun LocalBudgetsScreen() {
                             throw cancelled
                         } catch (_: Exception) {
                             error = "Could not delete this budget because local storage is unavailable. Please try again."
+                        } finally {
+                            isDeletingBudget = false
                         }
                     }
-                }) { Text("Delete") }
+                }) { Text(if (isDeletingBudget) "Deleting..." else "Delete") }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(enabled = !isDeletingBudget, onClick = { deleteTarget = null }) { Text("Cancel") } }
         )
     }
 }
