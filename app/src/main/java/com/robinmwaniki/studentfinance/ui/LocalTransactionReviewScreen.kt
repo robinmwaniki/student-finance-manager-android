@@ -55,6 +55,7 @@ fun LocalTransactionReviewScreen() {
     var showCreateDialog by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isSavingDraft by remember { mutableStateOf(false) }
+    var isDiscardingDraft by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -184,35 +185,56 @@ fun LocalTransactionReviewScreen() {
 
     selectedForDiscard?.let { draft ->
         AlertDialog(
-            onDismissRequest = { selectedForDiscard = null },
+            onDismissRequest = { if (!isDiscardingDraft) selectedForDiscard = null },
             title = { Text("Discard this draft?") },
-            text = { Text("This removes the local draft from this device. It does not affect any transaction already posted to the server.") },
+            text = {
+                Text(
+                    if (isDiscardingDraft) {
+                        "Discarding this local draft..."
+                    } else {
+                        "This removes the local draft from this device. It does not affect any transaction already posted to the server."
+                    }
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    selectedForDiscard = null
-                    scope.launch {
-                        val deleted = try {
-                            withContext(Dispatchers.IO) {
-                                dao.deleteUnsubmittedDraft(draft.localId)
+                TextButton(
+                    enabled = !isDiscardingDraft,
+                    onClick = {
+                        if (isDiscardingDraft) return@TextButton
+                        isDiscardingDraft = true
+                        scope.launch {
+                            try {
+                                val deleted = try {
+                                    withContext(Dispatchers.IO) {
+                                        dao.deleteUnsubmittedDraft(draft.localId)
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    statusMessage = "Could not discard this draft because local storage is unavailable. Please try again."
+                                    return@launch
+                                }
+                                statusMessage = if (deleted == 1) {
+                                    selectedForDiscard = null
+                                    "Draft discarded."
+                                } else {
+                                    selectedForDiscard = null
+                                    "This draft has already been submitted and cannot be discarded here."
+                                }
+                            } finally {
+                                isDiscardingDraft = false
                             }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            statusMessage = "Could not discard this draft because local storage is unavailable. Please try again."
-                            return@launch
-                        }
-                        statusMessage = if (deleted == 1) {
-                            "Draft discarded."
-                        } else {
-                            "This draft has already been submitted and cannot be discarded here."
                         }
                     }
-                }) {
-                    Text("Discard")
+                ) {
+                    Text(if (isDiscardingDraft) "Discarding..." else "Discard")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedForDiscard = null }) {
+                TextButton(
+                    enabled = !isDiscardingDraft,
+                    onClick = { selectedForDiscard = null }
+                ) {
                     Text("Keep draft")
                 }
             }
