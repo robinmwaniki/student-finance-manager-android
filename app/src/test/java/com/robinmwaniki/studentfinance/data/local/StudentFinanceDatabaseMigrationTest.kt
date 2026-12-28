@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -114,7 +115,7 @@ class StudentFinanceDatabaseMigrationTest {
                 updatedAtEpochMillis = 1_800_000_000_000L
             )
             migrated.localBudgetDao().insert(budget)
-            assertEquals(budget, migrated.localBudgetDao().observeAll().kotlinxFirst())
+            assertEquals(budget, migrated.localBudgetDao().observeAll().first().single())
         } finally {
             migrated.close()
             context.deleteDatabase(databaseName)
